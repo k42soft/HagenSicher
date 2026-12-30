@@ -14,7 +14,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei offenen Punkten rechnet der 
 | E2 | Was zeigt ein Treffer? | Treffer, Erfassungsdatum und Orgakennziffer | nur ja/nein; zusätzlich Name des Erfassers | Phase 3 | **entschieden:** wie empfohlen |
 | E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Organisationen | nur die eigene Orgakennziffer | Phase 3 | **entschieden:** wie empfohlen |
 | E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1 | **entschieden:** wie empfohlen |
-| E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | offen |
+| E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | **entschieden:** keiner, nur E-Mail und Passwort |
 | E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | offen |
 | E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | offen |
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | offen |
@@ -72,7 +72,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 1: Anmeldung, Benutzer und Rollen
 
-- Anmeldung mit E-Mail und Passwort, zweiter Faktor gemäß E5
+- Anmeldung mit E-Mail und Passwort, Mindestlänge und Abgleich mit bekannten unsicheren Passwörtern
 - Passwort zurücksetzen, Sperre nach mehreren Fehlversuchen, automatische Abmeldung
 - Benutzerverwaltung mit Vorname, Nachname, Orgakennziffer und Rolle
 - Einrichtung des ersten Administrators über die Kommandozeile
@@ -132,3 +132,4 @@ Dieses Repository ist öffentlich. Echte Personendaten und Zugangsdaten gehören
 - Schnittstellen zu anderen Systemen
 - Anmeldung über externe Dienste (Single Sign-on)
 - Eigene App für Smartphones
+- Zweiter Faktor bei der Anmeldung (E5)
