@@ -6,13 +6,13 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 ## Entscheidungen
 
-Alle fünfzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
+E1 bis E15 sind entschieden (30.12.2026) und im Plan eingearbeitet. Bei E16 rechnet der Plan mit der Empfehlung.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
 | E1 | Welche Angaben muss eine Abfrage enthalten? | Vorname, Nachname und Geburtsdatum, exakt | Nachname und Geburtsdatum; Ähnlichkeitssuche | Phase 3 | **entschieden:** Ähnlichkeitssuche, nur für Schreibvarianten desselben Namens |
 | E2 | Was zeigt ein Treffer? | Treffer, Erfassungsdatum und Orgakennziffer | nur ja/nein; zusätzlich Name des Erfassers | Phase 3 | **entschieden:** wie empfohlen, zusätzlich der Erfassungsgrund |
-| E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Organisationen | nur die eigene Orgakennziffer | Phase 3 | **entschieden:** wie empfohlen |
+| E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Benutzer | nur die eigenen | Phase 3 | **entschieden:** wie empfohlen |
 | E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1b | **entschieden:** wie empfohlen |
 | E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1b | **entschieden:** freiwillig, Pflicht über das Installationsskript einstellbar |
 | E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | **entschieden:** wie empfohlen |
@@ -21,10 +21,11 @@ Alle fünfzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
 | E9 | Wie wird der Erfassungsgrund eingegeben? | Auswahlliste, von Administratoren gepflegt | Freitext; Auswahlliste plus Bemerkung | Phase 2 | **entschieden:** Freitext |
 | E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | **entschieden:** wie empfohlen |
 | E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | **entschieden:** wie empfohlen |
-| E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** wie empfohlen |
-| E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld |
+| E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** bei der Installation freiwillig, später in der Verwaltung änderbar |
+| E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld, je Person eindeutig |
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | **entschieden:** wie empfohlen |
-| E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | **entschieden:** wie empfohlen |
+| E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | **entschieden:** alle Benutzer, Änderungen sind bei der Abfrage sichtbar |
+| E16 | Dürfen Benutzer Einträge vor Ablauf der Frist löschen? | ja, sofort und vollständig, mit Begründung | als gelöscht sichtbar; nur ändern | Phase 3 | offen |
 
 ## Installation
 
@@ -37,7 +38,7 @@ Ein einziges Skript, `install.sh`, richtet alles ein. Es fragt die nötigen Anga
 | Erreichbarkeit | Hostname mit automatischem Zertifikat (Let's Encrypt), eigenes Zertifikat oder ein vorhandener Proxy |
 | E-Mail | externer Mailserver oder ein eigener, den das Skript mit einrichtet |
 | Anmeldung | erster Administrator, Pflicht zum zweiten Faktor |
-| Datensicherung | täglich verschlüsselt auf dem Server, 14 Tage aufbewahrt, dazu freiwillig eine Kopie auf ein SFTP-Ziel |
+| Datensicherung | freiwillig: täglich verschlüsselt auf dem Server, 14 Tage aufbewahrt, dazu auf Wunsch eine Kopie auf ein SFTP-Ziel |
 
 **Eigener Mailserver:** Er verschickt nur E-Mails der Anwendung, empfängt nichts und nimmt keine Aufträge von außen an. Das Skript zeigt die nötigen DNS-Einträge (SPF, DKIM, DMARC) an, die der Betreiber selbst setzen muss. Viele Anbieter sperren den ausgehenden Port 25, und ohne passenden Reverse-DNS-Eintrag landen E-Mails oft im Spam. Das Skript prüft beides und warnt.
 
@@ -54,6 +55,7 @@ Jedes Konto hat genau eine Rolle. So kann niemand Abfragen stellen und zugleich 
 | Aktion | Benutzer | Auditor | Administrator |
 |---|---|---|---|
 | Personen erfassen | ja | nein | nein |
+| Einträge ändern | ja | nein | nein |
 | Register abfragen | ja | nein | nein |
 | Audit der Abfragen einsehen | nein | ja | nein |
 | Benutzer anlegen und verwalten | nein | nein | ja |
@@ -67,10 +69,11 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 
 | Bereich | Inhalt |
 |---|---|
-| Person | Vorname, Nachname, Geburtsdatum, Erfassungsgrund (Freitext, Pflichtfeld), Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer zum Zeitpunkt der Erfassung |
-| Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld), Rolle, aktiv oder gesperrt, zweiter Faktor (falls eingerichtet) |
+| Person | Vorname, Nachname, Geburtsdatum, Erfassungsgrund (Freitext, Pflichtfeld), Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer des Erfassers |
+| Änderung | Eintrag, Zeitpunkt, Benutzer, Orgakennziffer, geändertes Feld, alter und neuer Wert, Begründung |
+| Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld, eindeutig), Rolle, aktiv oder gesperrt, zweiter Faktor (falls eingerichtet) |
 | Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Abfragegrund (Freitext, Pflichtfeld), Anzahl der Treffer und angezeigte Einträge |
-| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), Pflicht zum zweiten Faktor, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
+| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), Datensicherung und SFTP-Ziel, Pflicht zum zweiten Faktor, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
 
 ## Festgelegte Annahmen
 
@@ -83,11 +86,13 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Erst Audit, dann Ergebnis:** Lässt sich der Audit-Eintrag nicht schreiben, wird kein Ergebnis angezeigt. Auch Abfragen ohne Treffer werden protokolliert.
 - **Audit nicht änderbar:** Über die Anwendung kann niemand Audit-Einträge ändern oder einzeln löschen. Nur der Löschlauf entfernt sie nach Ablauf der Frist.
 - **Begrenzte Zahl an Abfragen:** Pro Benutzer gilt ein einstellbares Limit gegen massenhaftes Ausprobieren.
-- **Korrektur und Löschung:** Benutzer können gefundene Einträge der eigenen Orgakennziffer berichtigen oder löschen. Beides wird protokolliert.
+- **Änderungen:** Alle mit der Rolle Benutzer dürfen gefundene Einträge ändern, Auditoren und Administratoren nicht. Jede Änderung braucht eine Begründung.
+- **Änderungsverlauf:** Ein Treffer zeigt alle Änderungen mit Zeitpunkt, Orgakennziffer, altem und neuem Wert und Begründung. Die Suche findet nur die aktuellen Werte. Der Verlauf wird zusammen mit dem Eintrag gelöscht. Eine Änderung verlängert die Speicherfrist nicht.
+- **Datensicherung in der Verwaltung:** Administratoren können Sicherung und SFTP-Ziel dort einschalten und ändern. Die Sicherungen sind verschlüsselt, und der Schlüssel ist nur auf dem Server zugänglich. So kommt ein Administrator nicht über ein eigenes Ziel an die Personendaten. Jede Änderung wird protokolliert.
 - **Keine Verlängerung:** Läuft die Frist eines Eintrags ab, wird er gelöscht. Wer ihn weiter braucht, erfasst die Person neu.
-- **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Organisationen den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
+- **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Benutzer den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
 - **Zweiter Faktor:** Jeder kann freiwillig eine Authenticator-App einrichten. Das Installationsskript fragt, für wen sie Pflicht ist: niemanden (Standard), Administratoren und Auditoren oder alle. Administratoren können das später in der Verwaltung ändern, die Änderung wird protokolliert.
-- **Orgakennziffer:** Administratoren tragen sie bei jedem Benutzer als Text ein. Leerzeichen am Rand werden entfernt. Weil Berichtigen und Löschen von ihr abhängen, zeigt das Formular, wie viele Benutzer dieselbe Kennziffer haben. So fallen Tippfehler auf.
+- **Orgakennziffer:** Sie gehört zu genau einer Person und kennzeichnet, wer erfasst, geändert oder abgefragt hat. Administratoren tragen sie als Text ein. Die Anwendung lehnt eine bereits vergebene Kennziffer ab und vergibt sie auch nach dem Löschen eines Kontos nicht neu.
 - **Passwort zurücksetzen:** Nur per E-Mail. Für Notfälle gibt es einen Befehl direkt auf dem Server. Ändert ein Administrator die E-Mail-Adresse eines Kontos, wird die alte Adresse benachrichtigt und die Änderung protokolliert, damit niemand unbemerkt ein Konto übernimmt.
 - **Keine Selbstregistrierung:** Neue Konten legt nur ein Administrator an. Die Person setzt ihr Passwort über einen Link per E-Mail.
 - **Sprache:** Die Oberfläche ist deutsch und auch auf dem Smartphone nutzbar.
@@ -135,11 +140,11 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 ### Phase 3: Abfrage und Audit
 
 - Suche nach Schreibvarianten, genaue Übereinstimmungen zuerst, mit Abfragegrund als Pflichtfeld und Limit pro Benutzer
-- Trefferanzeige mit Vorname, Nachname, Geburtsdatum, Erfassungsdatum, Erfassungsgrund und Orgakennziffer
+- Trefferanzeige mit Vorname, Nachname, Geburtsdatum, Erfassungsdatum, Erfassungsgrund, Orgakennziffer und Änderungsverlauf
 - Abgleich der Suchgenauigkeit mit einer Liste erfundener Namen und typischer Schreibvarianten
 - Audit-Eintrag für jede Abfrage, auch ohne Treffer, mit den angezeigten Einträgen
 - Ansicht für Auditoren mit Filter nach Zeitraum, Benutzer und Orgakennziffer
-- Berichtigen und Löschen gefundener Einträge (E15)
+- Ändern gefundener Einträge mit Begründung und sichtbarem Verlauf, Löschen gemäß E16
 
 **Fertig, wenn** Tests belegen, dass kein Ergebnis ohne Audit-Eintrag ausgegeben wird und Auditoren und Administratoren nicht abfragen können.
 
@@ -154,7 +159,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 ### Phase 5: Sicherheit und Betrieb
 
 - Sicherheitsprüfung der gesamten Anwendung
-- Verschlüsselte Datensicherung (E12) mit getesteter Wiederherstellung
+- Verschlüsselte Datensicherung, einstellbar im Skript und in der Verwaltung, mit getesteter Wiederherstellung
 - Löschfristen auch für Datensicherungen
 - Überwachung, Betriebsanleitung und kurze Anleitungen je Rolle
 
