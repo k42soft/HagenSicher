@@ -6,7 +6,7 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 ## Entscheidungen
 
-Entschiedene Punkte sind im Plan eingearbeitet. Bei offenen Punkten rechnet der Plan mit der Empfehlung.
+Alle acht Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
@@ -17,7 +17,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei offenen Punkten rechnet der 
 | E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | **entschieden:** keiner, nur E-Mail und Passwort |
 | E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | **entschieden:** wie empfohlen |
 | E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | **entschieden:** wie empfohlen |
-| E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | offen |
+| E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | **entschieden:** wie empfohlen |
 
 Wo die Anwendung betrieben wird, muss erst vor Phase 5 feststehen. Sie wird als Container ausgeliefert und läuft damit auf einem eigenen Server oder bei einem Cloud-Anbieter.
 
@@ -50,7 +50,7 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 
 Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts anderes entschieden wird.
 
-- **Keine Liste:** Es gibt keine Übersicht und keinen Export der erfassten Personen, für keine Rolle.
+- **Keine Liste:** Es gibt keine Übersicht und keinen Export der erfassten Personen, für keine Rolle. Das gilt auch für die eingebaute Verwaltungsoberfläche von Django: Personendaten sind dort nicht erreichbar.
 - **Grenzen der Ähnlichkeitssuche:** Pflicht sind der Nachname und dazu Vorname oder Geburtsdatum. Namen dürfen abweichen (Meier/Mayer), ein angegebenes Geburtsdatum muss genau stimmen. Platzhalter und einzelne Buchstaben sind nicht erlaubt.
 - **Begrenzte Trefferliste:** Eine Abfrage zeigt höchstens 10 Treffer, der Wert ist einstellbar. Gibt es mehr, fordert die Anwendung genauere Angaben und zeigt keine Treffer.
 - **Kein Hinweis auf Dubletten:** Beim Erfassen meldet die Anwendung nicht, ob eine Person schon vorhanden ist. Sonst wäre das Erfassen eine Abfrage ohne Audit-Eintrag.
@@ -65,7 +65,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 0: Grundlage
 
-- Projektgerüst, Datenbank und lokale Entwicklungsumgebung mit Containern
+- Projektgerüst mit Django (aktuelle LTS-Version), PostgreSQL und lokale Entwicklungsumgebung mit Containern
 - Automatische Tests und Codeprüfung bei jedem Pull Request
 
 **Fertig, wenn** die leere Anwendung mit einem Befehl startet und die Tests automatisch laufen.
