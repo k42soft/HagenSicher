@@ -6,7 +6,7 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 ## Entscheidungen
 
-E1 bis E15 sind entschieden (30.12.2026) und im Plan eingearbeitet. Bei E16 rechnet der Plan mit der Empfehlung.
+Alle sechzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ E1 bis E15 sind entschieden (30.12.2026) und im Plan eingearbeitet. Bei E16 rech
 | E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld, je Person eindeutig |
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | **entschieden:** wie empfohlen |
 | E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | **entschieden:** alle Benutzer, Änderungen sind bei der Abfrage sichtbar |
-| E16 | Dürfen Benutzer Einträge vor Ablauf der Frist löschen? | ja, sofort und vollständig, mit Begründung | als gelöscht sichtbar; nur ändern | Phase 3 | offen |
+| E16 | Dürfen Benutzer Einträge vor Ablauf der Frist löschen? | ja, sofort und vollständig, mit Begründung | als gelöscht sichtbar; nur ändern | Phase 3 | **entschieden:** wie empfohlen |
 
 ## Installation
 
@@ -55,7 +55,7 @@ Jedes Konto hat genau eine Rolle. So kann niemand Abfragen stellen und zugleich 
 | Aktion | Benutzer | Auditor | Administrator |
 |---|---|---|---|
 | Personen erfassen | ja | nein | nein |
-| Einträge ändern | ja | nein | nein |
+| Einträge ändern und löschen | ja | nein | nein |
 | Register abfragen | ja | nein | nein |
 | Audit der Abfragen einsehen | nein | ja | nein |
 | Benutzer anlegen und verwalten | nein | nein | ja |
@@ -88,6 +88,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Begrenzte Zahl an Abfragen:** Pro Benutzer gilt ein einstellbares Limit gegen massenhaftes Ausprobieren.
 - **Änderungen:** Alle mit der Rolle Benutzer dürfen gefundene Einträge ändern, Auditoren und Administratoren nicht. Jede Änderung braucht eine Begründung.
 - **Änderungsverlauf:** Ein Treffer zeigt alle Änderungen mit Zeitpunkt, Orgakennziffer, altem und neuem Wert und Begründung. Die Suche findet nur die aktuellen Werte. Der Verlauf wird zusammen mit dem Eintrag gelöscht. Eine Änderung verlängert die Speicherfrist nicht.
+- **Löschen:** Alle mit der Rolle Benutzer dürfen gefundene Einträge mit Begründung sofort löschen, samt Änderungsverlauf. Das Audit hält fest, wer wann welche Eintragsnummer warum gelöscht hat, aber nicht den Namen der erfassten Person. In Datensicherungen verschwindet der Eintrag erst mit deren Ablauf.
 - **Datensicherung in der Verwaltung:** Administratoren können Sicherung und SFTP-Ziel dort einschalten und ändern. Die Sicherungen sind verschlüsselt, und der Schlüssel ist nur auf dem Server zugänglich. So kommt ein Administrator nicht über ein eigenes Ziel an die Personendaten. Jede Änderung wird protokolliert.
 - **Keine Verlängerung:** Läuft die Frist eines Eintrags ab, wird er gelöscht. Wer ihn weiter braucht, erfasst die Person neu.
 - **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Benutzer den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
@@ -144,7 +145,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - Abgleich der Suchgenauigkeit mit einer Liste erfundener Namen und typischer Schreibvarianten
 - Audit-Eintrag für jede Abfrage, auch ohne Treffer, mit den angezeigten Einträgen
 - Ansicht für Auditoren mit Filter nach Zeitraum, Benutzer und Orgakennziffer
-- Ändern gefundener Einträge mit Begründung und sichtbarem Verlauf, Löschen gemäß E16
+- Ändern gefundener Einträge mit Begründung und sichtbarem Verlauf, sofortiges Löschen mit Begründung
 
 **Fertig, wenn** Tests belegen, dass kein Ergebnis ohne Audit-Eintrag ausgegeben wird und Auditoren und Administratoren nicht abfragen können.
 
