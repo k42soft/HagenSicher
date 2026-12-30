@@ -4,14 +4,14 @@ Stand: 30.12.2026
 
 HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen und gezielt abfragen. Niemand kann das Register durchblättern, und jede Abfrage wird protokolliert.
 
-## Offene Entscheidungen
+## Entscheidungen
 
-Der Plan rechnet überall mit der Empfehlung. Weicht eine Entscheidung davon ab, wird er angepasst.
+Entschiedene Punkte sind im Plan eingearbeitet. Bei offenen Punkten rechnet der Plan mit der Empfehlung.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
-| E1 | Welche Angaben muss eine Abfrage enthalten? | Vorname, Nachname und Geburtsdatum, exakt | Nachname und Geburtsdatum; Ähnlichkeitssuche | Phase 3 | offen |
-| E2 | Was zeigt ein Treffer? | Treffer, Erfassungsdatum und Orgakennziffer | nur ja/nein; zusätzlich Name des Erfassers | Phase 3 | offen |
+| E1 | Welche Angaben muss eine Abfrage enthalten? | Vorname, Nachname und Geburtsdatum, exakt | Nachname und Geburtsdatum; Ähnlichkeitssuche | Phase 3 | **entschieden:** Ähnlichkeitssuche |
+| E2 | Was zeigt ein Treffer? | Treffer, Erfassungsdatum und Orgakennziffer | nur ja/nein; zusätzlich Name des Erfassers | Phase 3 | **entschieden:** wie empfohlen |
 | E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Organisationen | nur die eigene Orgakennziffer | Phase 3 | offen |
 | E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1 | offen |
 | E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | offen |
@@ -43,14 +43,16 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 |---|---|
 | Person | Vorname, Nachname, Geburtsdatum, Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer zum Zeitpunkt der Erfassung |
 | Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld), Rolle, aktiv oder gesperrt |
-| Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Anzahl der Treffer |
-| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist, Passwort- und Sitzungsregeln |
+| Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Anzahl der Treffer und angezeigte Einträge |
+| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
 
 ## Festgelegte Annahmen
 
 Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts anderes entschieden wird.
 
 - **Keine Liste:** Es gibt keine Übersicht und keinen Export der erfassten Personen, für keine Rolle.
+- **Grenzen der Ähnlichkeitssuche:** Pflicht sind der Nachname und dazu Vorname oder Geburtsdatum. Namen dürfen abweichen (Meier/Mayer), ein angegebenes Geburtsdatum muss genau stimmen. Platzhalter und einzelne Buchstaben sind nicht erlaubt.
+- **Begrenzte Trefferliste:** Eine Abfrage zeigt höchstens 10 Treffer, der Wert ist einstellbar. Gibt es mehr, fordert die Anwendung genauere Angaben und zeigt keine Treffer.
 - **Kein Hinweis auf Dubletten:** Beim Erfassen meldet die Anwendung nicht, ob eine Person schon vorhanden ist. Sonst wäre das Erfassen eine Abfrage ohne Audit-Eintrag.
 - **Erst Audit, dann Ergebnis:** Lässt sich der Audit-Eintrag nicht schreiben, wird kein Ergebnis angezeigt. Auch Abfragen ohne Treffer werden protokolliert.
 - **Audit nicht änderbar:** Über die Anwendung kann niemand Audit-Einträge ändern oder einzeln löschen. Nur der Löschlauf entfernt sie nach Ablauf der Frist.
@@ -87,8 +89,10 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 3: Abfrage und Audit
 
-- Abfrage gemäß E1 bis E3 mit Limit pro Benutzer
-- Audit-Eintrag für jede Abfrage, auch ohne Treffer
+- Ähnlichkeitssuche nach Schreibvarianten, beste Treffer zuerst, mit Limit pro Benutzer
+- Trefferanzeige mit Vorname, Nachname, Geburtsdatum, Erfassungsdatum und Orgakennziffer
+- Abgleich der Suchgenauigkeit mit einer Liste erfundener Namen und typischer Schreibvarianten
+- Audit-Eintrag für jede Abfrage, auch ohne Treffer, mit den angezeigten Einträgen
 - Ansicht für Auditoren mit Filter nach Zeitraum, Benutzer und Orgakennziffer
 - Berichtigen und Löschen gefundener Einträge
 
