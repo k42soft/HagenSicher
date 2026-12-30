@@ -1,0 +1,42 @@
+name: hagensicher
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hagensicher
+      POSTGRES_USER: hagensicher
+      POSTGRES_PASSWORD: ${HS_DB_PASSWORD:?Bitte zuerst ./install.sh ausführen}
+    volumes:
+      - datenbank:/var/lib/postgresql/data
+    healthcheck:
+      # Über TCP, weil der Einrichtungslauf von PostgreSQL nur auf dem Socket antwortet.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hagensicher"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      HS_SECRET_KEY: ${HS_SECRET_KEY:?Bitte zuerst ./install.sh ausführen}
+      HS_DB_PASSWORD: ${HS_DB_PASSWORD}
+      HS_DB_HOST: db
+      HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
+      HS_HTTPS: ${HS_HTTPS:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      # Nur lokal erreichbar. Nach außen gehört ein Proxy mit TLS davor.
+      - "127.0.0.1:${HS_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/zustand/', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  datenbank:

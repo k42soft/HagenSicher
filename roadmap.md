@@ -6,21 +6,47 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 ## Entscheidungen
 
-Alle neun Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
+Alle sechzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
 | E1 | Welche Angaben muss eine Abfrage enthalten? | Vorname, Nachname und Geburtsdatum, exakt | Nachname und Geburtsdatum; Ähnlichkeitssuche | Phase 3 | **entschieden:** Ähnlichkeitssuche, nur für Schreibvarianten desselben Namens |
 | E2 | Was zeigt ein Treffer? | Treffer, Erfassungsdatum und Orgakennziffer | nur ja/nein; zusätzlich Name des Erfassers | Phase 3 | **entschieden:** wie empfohlen, zusätzlich der Erfassungsgrund |
-| E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Organisationen | nur die eigene Orgakennziffer | Phase 3 | **entschieden:** wie empfohlen |
-| E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1 | **entschieden:** wie empfohlen |
-| E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | **entschieden:** freiwillig, Pflicht über das Installationsskript einstellbar |
+| E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Benutzer | nur die eigenen | Phase 3 | **entschieden:** wie empfohlen |
+| E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1b | **entschieden:** wie empfohlen |
+| E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1b | **entschieden:** freiwillig, Pflicht über das Installationsskript einstellbar |
 | E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | **entschieden:** wie empfohlen |
 | E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | **entschieden:** wie empfohlen |
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | **entschieden:** wie empfohlen |
 | E9 | Wie wird der Erfassungsgrund eingegeben? | Auswahlliste, von Administratoren gepflegt | Freitext; Auswahlliste plus Bemerkung | Phase 2 | **entschieden:** Freitext |
+| E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | **entschieden:** wie empfohlen |
+| E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | **entschieden:** wie empfohlen |
+| E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** bei der Installation freiwillig, später in der Verwaltung änderbar |
+| E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld, je Person eindeutig |
+| E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | **entschieden:** wie empfohlen |
+| E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | **entschieden:** alle Benutzer, Änderungen sind bei der Abfrage sichtbar |
+| E16 | Dürfen Benutzer Einträge vor Ablauf der Frist löschen? | ja, sofort und vollständig, mit Begründung | als gelöscht sichtbar; nur ändern | Phase 3 | **entschieden:** wie empfohlen |
 
-Wo die Anwendung betrieben wird, muss erst vor Phase 5 feststehen. Sie wird als Container ausgeliefert und läuft damit auf einem eigenen Server oder bei einem Cloud-Anbieter.
+## Installation
+
+Ein einziges Skript, `install.sh`, richtet alles ein. Es fragt die nötigen Angaben ab und lässt sich auch ohne Rückfragen mit vorbereiteten Werten ausführen.
+
+| Schritt | Möglichkeiten |
+|---|---|
+| Art der Installation | mit Docker oder direkt auf Debian oder Ubuntu |
+| Abhängigkeiten | Das Skript prüft das System und installiert Fehlendes nach Rückfrage: Docker oder Python, PostgreSQL und Webserver |
+| Erreichbarkeit | Hostname mit automatischem Zertifikat (Let's Encrypt), eigenes Zertifikat oder ein vorhandener Proxy |
+| E-Mail | externer Mailserver oder ein eigener, den das Skript mit einrichtet |
+| Anmeldung | erster Administrator, Pflicht zum zweiten Faktor |
+| Datensicherung | freiwillig: täglich verschlüsselt auf dem Server, 14 Tage aufbewahrt, dazu auf Wunsch eine Kopie auf ein SFTP-Ziel |
+
+**Eigener Mailserver:** Er verschickt nur E-Mails der Anwendung, empfängt nichts und nimmt keine Aufträge von außen an. Das Skript zeigt die nötigen DNS-Einträge (SPF, DKIM, DMARC) an, die der Betreiber selbst setzen muss. Viele Anbieter sperren den ausgehenden Port 25, und ohne passenden Reverse-DNS-Eintrag landen E-Mails oft im Spam. Das Skript prüft beides und warnt.
+
+**Externer Mailserver:** Das Skript fragt Server, Port, Zugangsdaten und Absender ab.
+
+In beiden Fällen verschickt es eine Testnachricht. Der Mailserver lässt sich später durch erneuten Aufruf wechseln.
+
+**Erneuter Aufruf:** Er aktualisiert die Anwendung und behält Einstellungen und Daten. Vor jeder Aktualisierung wird die Datenbank gesichert. Aktualisierungen startet immer der Betreiber.
 
 ## Rollen und Rechte
 
@@ -29,6 +55,7 @@ Jedes Konto hat genau eine Rolle. So kann niemand Abfragen stellen und zugleich 
 | Aktion | Benutzer | Auditor | Administrator |
 |---|---|---|---|
 | Personen erfassen | ja | nein | nein |
+| Einträge ändern und löschen | ja | nein | nein |
 | Register abfragen | ja | nein | nein |
 | Audit der Abfragen einsehen | nein | ja | nein |
 | Benutzer anlegen und verwalten | nein | nein | ja |
@@ -42,10 +69,11 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 
 | Bereich | Inhalt |
 |---|---|
-| Person | Vorname, Nachname, Geburtsdatum, Erfassungsgrund (Freitext, Pflichtfeld), Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer zum Zeitpunkt der Erfassung |
-| Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld), Rolle, aktiv oder gesperrt, zweiter Faktor (falls eingerichtet) |
-| Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Anzahl der Treffer und angezeigte Einträge |
-| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), Pflicht zum zweiten Faktor, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
+| Person | Vorname, Nachname, Geburtsdatum, Erfassungsgrund (Freitext, Pflichtfeld), Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer des Erfassers |
+| Änderung | Eintrag, Zeitpunkt, Benutzer, Orgakennziffer, geändertes Feld, alter und neuer Wert, Begründung |
+| Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld, eindeutig), Rolle, aktiv oder gesperrt, zweiter Faktor (falls eingerichtet) |
+| Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Abfragegrund (Freitext, Pflichtfeld), Anzahl der Treffer und angezeigte Einträge |
+| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), Datensicherung und SFTP-Ziel, Pflicht zum zweiten Faktor, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
 
 ## Festgelegte Annahmen
 
@@ -58,9 +86,15 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Erst Audit, dann Ergebnis:** Lässt sich der Audit-Eintrag nicht schreiben, wird kein Ergebnis angezeigt. Auch Abfragen ohne Treffer werden protokolliert.
 - **Audit nicht änderbar:** Über die Anwendung kann niemand Audit-Einträge ändern oder einzeln löschen. Nur der Löschlauf entfernt sie nach Ablauf der Frist.
 - **Begrenzte Zahl an Abfragen:** Pro Benutzer gilt ein einstellbares Limit gegen massenhaftes Ausprobieren.
-- **Korrektur und Löschung:** Benutzer können einen gefundenen Eintrag der eigenen Orgakennziffer berichtigen oder löschen. Beides wird protokolliert.
-- **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Organisationen den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
+- **Änderungen:** Alle mit der Rolle Benutzer dürfen gefundene Einträge ändern, Auditoren und Administratoren nicht. Jede Änderung braucht eine Begründung.
+- **Änderungsverlauf:** Ein Treffer zeigt alle Änderungen mit Zeitpunkt, Orgakennziffer, altem und neuem Wert und Begründung. Die Suche findet nur die aktuellen Werte. Der Verlauf wird zusammen mit dem Eintrag gelöscht. Eine Änderung verlängert die Speicherfrist nicht.
+- **Löschen:** Alle mit der Rolle Benutzer dürfen gefundene Einträge mit Begründung sofort löschen, samt Änderungsverlauf. Das Audit hält fest, wer wann welche Eintragsnummer warum gelöscht hat, aber nicht den Namen der erfassten Person. In Datensicherungen verschwindet der Eintrag erst mit deren Ablauf.
+- **Datensicherung in der Verwaltung:** Administratoren können Sicherung und SFTP-Ziel dort einschalten und ändern. Die Sicherungen sind verschlüsselt, und der Schlüssel ist nur auf dem Server zugänglich. So kommt ein Administrator nicht über ein eigenes Ziel an die Personendaten. Jede Änderung wird protokolliert.
+- **Keine Verlängerung:** Läuft die Frist eines Eintrags ab, wird er gelöscht. Wer ihn weiter braucht, erfasst die Person neu.
+- **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Benutzer den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
 - **Zweiter Faktor:** Jeder kann freiwillig eine Authenticator-App einrichten. Das Installationsskript fragt, für wen sie Pflicht ist: niemanden (Standard), Administratoren und Auditoren oder alle. Administratoren können das später in der Verwaltung ändern, die Änderung wird protokolliert.
+- **Orgakennziffer:** Sie gehört zu genau einer Person und kennzeichnet, wer erfasst, geändert oder abgefragt hat. Administratoren tragen sie als Text ein. Die Anwendung lehnt eine bereits vergebene Kennziffer ab und vergibt sie auch nach dem Löschen eines Kontos nicht neu.
+- **Passwort zurücksetzen:** Nur per E-Mail. Für Notfälle gibt es einen Befehl direkt auf dem Server. Ändert ein Administrator die E-Mail-Adresse eines Kontos, wird die alte Adresse benachrichtigt und die Änderung protokolliert, damit niemand unbemerkt ein Konto übernimmt.
 - **Keine Selbstregistrierung:** Neue Konten legt nur ein Administrator an. Die Person setzt ihr Passwort über einen Link per E-Mail.
 - **Sprache:** Die Oberfläche ist deutsch und auch auf dem Smartphone nutzbar.
 
@@ -68,16 +102,28 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 0: Grundlage
 
+**Status:** umgesetzt am 30.12.2026
+
 - Projektgerüst mit Django (aktuelle LTS-Version), PostgreSQL und lokale Entwicklungsumgebung mit Containern
 - Erste Fassung des Installationsskripts, das die Anwendung einrichtet und startet
 - Automatische Tests und Codeprüfung bei jedem Pull Request
 
 **Fertig, wenn** die leere Anwendung mit einem Befehl startet und die Tests automatisch laufen.
 
-### Phase 1: Anmeldung, Benutzer und Rollen
+### Phase 1a: Installationsskript
+
+- Auswahl zwischen Docker und direkter Installation mit Prüfung und Einrichtung aller Abhängigkeiten
+- Direkte Installation mit eigenem Systembenutzer, automatischem Start und PostgreSQL
+- Webserver mit HTTPS in allen drei Varianten
+- Eigener oder externer Mailserver mit Testnachricht
+- Verständliche Fehlermeldungen, Abbruch ohne halbfertigen Zustand und ein Weg zur Deinstallation
+
+**Fertig, wenn** beide Installationsarten auf einem frischen System automatisch getestet werden, jeweils mit eigenem und externem Mailserver.
+
+### Phase 1b: Anmeldung, Benutzer und Rollen
 
 - Anmeldung mit E-Mail und Passwort, Mindestlänge und Abgleich mit bekannten unsicheren Passwörtern
-- Passwort zurücksetzen, Sperre nach mehreren Fehlversuchen, automatische Abmeldung
+- Passwort per E-Mail zurücksetzen (E11), Sperre nach mehreren Fehlversuchen, automatische Abmeldung
 - Benutzerverwaltung mit Vorname, Nachname, Orgakennziffer und Rolle
 - Freiwilliger zweiter Faktor per Authenticator-App mit Wiederherstellungscodes, Zurücksetzen durch Administratoren
 - Installationsskript legt den ersten Administrator an und stellt die Pflicht zum zweiten Faktor ein
@@ -94,12 +140,12 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 3: Abfrage und Audit
 
-- Suche nach Schreibvarianten, genaue Übereinstimmungen zuerst, mit Limit pro Benutzer
-- Trefferanzeige mit Vorname, Nachname, Geburtsdatum, Erfassungsdatum, Erfassungsgrund und Orgakennziffer
+- Suche nach Schreibvarianten, genaue Übereinstimmungen zuerst, mit Abfragegrund als Pflichtfeld und Limit pro Benutzer
+- Trefferanzeige mit Vorname, Nachname, Geburtsdatum, Erfassungsdatum, Erfassungsgrund, Orgakennziffer und Änderungsverlauf
 - Abgleich der Suchgenauigkeit mit einer Liste erfundener Namen und typischer Schreibvarianten
 - Audit-Eintrag für jede Abfrage, auch ohne Treffer, mit den angezeigten Einträgen
 - Ansicht für Auditoren mit Filter nach Zeitraum, Benutzer und Orgakennziffer
-- Berichtigen und Löschen gefundener Einträge
+- Ändern gefundener Einträge mit Begründung und sichtbarem Verlauf, sofortiges Löschen mit Begründung
 
 **Fertig, wenn** Tests belegen, dass kein Ergebnis ohne Audit-Eintrag ausgegeben wird und Auditoren und Administratoren nicht abfragen können.
 
@@ -114,7 +160,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 ### Phase 5: Sicherheit und Betrieb
 
 - Sicherheitsprüfung der gesamten Anwendung
-- Verschlüsselte Übertragung und verschlüsselte Datensicherung mit getesteter Wiederherstellung
+- Verschlüsselte Datensicherung, einstellbar im Skript und in der Verwaltung, mit getesteter Wiederherstellung
 - Löschfristen auch für Datensicherungen
 - Überwachung, Betriebsanleitung und kurze Anleitungen je Rolle
 
@@ -133,7 +179,7 @@ Dieses Repository ist öffentlich. Echte Personendaten und Zugangsdaten gehören
 
 ## Nicht im ersten Umfang
 
-- Import und Export von Personendaten
+- Import und Export von Personendaten, Export des Audits
 - Schnittstellen zu anderen Systemen
 - Anmeldung über externe Dienste (Single Sign-on)
 - Eigene App für Smartphones
