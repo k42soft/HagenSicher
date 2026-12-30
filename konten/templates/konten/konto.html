@@ -1,0 +1,19 @@
+{% extends "basis.html" %}
+{% block titel %}Dein Konto{% endblock %}
+{% block inhalt %}
+<h1>Dein Konto</h1>
+<dl>
+<dt>Name</dt><dd>{{ user }}</dd>
+<dt>E-Mail</dt><dd>{{ user.email }}</dd>
+<dt>Orgakennziffer</dt><dd>{{ user.orgakennziffer }}</dd>
+<dt>Rolle</dt><dd>{{ user.get_rolle_display }}</dd>
+</dl>
+<p>Diese Angaben ändert die Administration.</p>
+<h2>Passwort</h2>
+<p><a href="{% url 'passwort_aendern' %}">Passwort ändern</a></p>
+<h2>Zweiter Faktor</h2>
+{% if user.faktor_aktiv %}<p>Eingerichtet. Du hast noch {{ codes_uebrig }} Wiederherstellungscode{{ codes_uebrig|pluralize:"s" }}.</p>
+<p><a href="{% url 'faktor_aendern' 'codes' %}">Neue Wiederherstellungscodes erstellen</a><br><a href="{% url 'faktor_aendern' 'entfernen' %}">Zweiten Faktor entfernen</a></p>
+{% else %}<p>Nicht eingerichtet. Mit einer Authenticator-App ist dein Konto auch dann geschützt, wenn jemand dein Passwort kennt.</p>
+<p><a href="{% url 'faktor_einrichten' %}">Zweiten Faktor einrichten</a></p>{% endif %}
+{% endblock %}

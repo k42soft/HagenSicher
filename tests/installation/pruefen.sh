@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Prüft eine Installationsart von Anfang bis Ende auf einem frischen System.
+# Achtung: verändert das System und löscht am Ende alle Daten von HagenSicher.
+#   sudo tests/installation/pruefen.sh docker|linux
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/../.."
+art=$1
+name=register.example.com
+arbeit=$(mktemp -d)
+falle=''
+aufraeumen() { [ -z "$falle" ] || kill "$falle" 2>/dev/null || true; rm -rf "$arbeit"; }
+trap aufraeumen EXIT
+
+schritt() { printf '\n######## %s\n' "$*"; }
+pruefe() { local text=$1; shift; if "$@"; then echo "ok: $text"; else echo "FEHLGESCHLAGEN: $text"; exit 1; fi; }
+installiere() { env "$@" ./install.sh --ja </dev/null; }
+https_ok() { curl --noproxy '*' -fsS --cacert "$arbeit/zert.pem" --resolve "$name:443:127.0.0.1" "https://$name/anmelden/" | grep HagenSicher >/dev/null; }
+
+# anmelden LINK: setzt das Passwort und meldet sich an, die letzte Seite steht in $arbeit/seite
+anmelden() {
+  local neu=Leuchtturm-Kaffee-7
+  seite() { curl --noproxy '*' -fsSL --cacert "$arbeit/zert.pem" --resolve "$name:443:127.0.0.1" \
+    -b "$arbeit/kekse" -c "$arbeit/kekse" -e "https://$name/" -o "$arbeit/seite" -w '%{url_effective}' "$@"; }
+  marke() { sed -n 's/.*csrfmiddlewaretoken" value="\([^"]*\)".*/\1/p' "$arbeit/seite" | head -n1; }
+  local ziel
+  ziel=$(seite "$1")
+  seite --data-urlencode "csrfmiddlewaretoken=$(marke)" -d "neu=$neu" -d "wiederholung=$neu" "$ziel" >/dev/null
+  seite --data-urlencode "csrfmiddlewaretoken=$(marke)" -d email=chef@example.com -d "passwort=$neu" "https://$name/anmelden/" >/dev/null
+}
+
+if [ "$art" = linux ]; then
+  konfig=/etc/hagensicher/hagensicher.env mailhost=127.0.0.1
+  sql() { runuser -u postgres -- psql -qtA hagensicher -c "$1"; }
+  im_mail() { "$@"; }
+  befehl() { hagensicher "$@"; }
+else
+  konfig=.env mailhost=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')
+  sql() { docker compose exec -T db psql -U hagensicher -qtA hagensicher -c "$1"; }
+  im_mail() { docker compose exec -T mail "$@"; }
+  befehl() { docker compose exec -T web python manage.py "$@"; }
+fi
+
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$name" -addext "subjectAltName=DNS:$name" \
+  -keyout "$arbeit/schluessel.pem" -out "$arbeit/zert.pem" 2>/dev/null
+# Sonderzeichen müssen unverändert bei der Anwendung ankommen.
+passwort='a$b#c "d\e$HOME %&'
+python3 tests/installation/mailfalle.py 2525 "$arbeit/post" nutzer "$passwort" &
+falle=$!
+
+schritt "Ungültige Angaben werden abgelehnt"
+for falsch in HS_HOSTNAME='a;b' HS_PORT=99999 HS_ZERTIFIKAT=auto HS_MAIL_ABSENDER=kein-at HS_MAIL_PASSWORD="a'b" HS_MAIL_PASSWORD=grün; do
+  if installiere HS_ART="$art" HS_HOSTNAME=localhost HS_MAIL=extern HS_MAIL_HOST=x HS_MAIL_USER=x HS_MAIL_PASSWORD=x "$falsch" 2>"$arbeit/fehler"; then exit 1; fi
+  pruefe "$falsch: $(tail -n1 "$arbeit/fehler")" test ! -e "$konfig"
+done
+
+schritt "Erste Installation mit eigenem Zertifikat und externem Mailserver"
+installiere HS_ART="$art" HS_HOSTNAME=$name HS_ZERTIFIKAT=eigen \
+  HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem" \
+  HS_MAIL=extern HS_MAIL_ABSENDER=register@example.com HS_MAIL_HOST="$mailhost" HS_MAIL_PORT=2525 \
+  HS_MAIL_TLS=ohne HS_MAIL_USER=nutzer HS_MAIL_PASSWORD="$passwort" HS_TESTMAIL_AN=ziel@example.com \
+  HS_FAKTOR_PFLICHT=admin_auditor HS_ADMIN_EMAIL=chef@example.com HS_ADMIN_VORNAME="Zoë Maria" \
+  HS_ADMIN_NACHNAME="O'Neill" HS_ADMIN_KENNZIFFER=A-1 | tee "$arbeit/ausgabe"
+pruefe "HTTPS antwortet" https_ok
+pruefe "Testnachricht ist angekommen" grep -q '^To: ziel@example.com' "$arbeit/post"
+pruefe "Konfiguration ist nur für den Besitzer lesbar" test "$(stat -c %a "$konfig")" = 600
+anmelden "$(grep -o "https://$name/passwort-setzen/[^ ]*" "$arbeit/ausgabe")"
+pruefe "Administrator muss den zweiten Faktor einrichten" grep -q 'Zweiten Faktor einrichten' "$arbeit/seite"
+sql "CREATE TABLE pruefmarke (wert int); INSERT INTO pruefmarke VALUES (42)"
+
+schritt "Erneuter Aufruf ohne Angaben ändert nichts"
+sha256sum "$konfig" > "$arbeit/summe"
+installiere
+pruefe "Konfiguration unverändert" sha256sum --check --quiet "$arbeit/summe"
+pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
+if [ "$art" = linux ]; then sicherung=/var/backups/hagensicher; else sicherung=sicherungen; fi
+pruefe "Sicherung vorhanden" test -s "$sicherung/vor-aktualisierung.dump"
+
+schritt "Wechsel zum eigenen Mailserver"
+installiere HS_MAIL=eigen HS_TESTMAIL_AN=ziel@example.com | tee "$arbeit/ausgabe"
+pruefe "DKIM-Eintrag wird angezeigt" grep -q 'v=DKIM1.*p=MII' "$arbeit/ausgabe"
+pruefe "Testnachricht angenommen" grep -q 'angenommen' "$arbeit/ausgabe"
+# Zustellung anhalten, damit die signierte Nachricht in der Warteschlange liegen bleibt.
+im_mail postconf -e "defer_transports = smtp"
+im_mail postfix reload
+befehl sendtestemail ziel@example.com
+sleep 2
+nummer=$(im_mail postqueue -j | python3 -c 'import json,sys; print(json.loads(sys.stdin.readline())["queue_id"])')
+im_mail postcat -qh "$nummer" > "$arbeit/kopf"
+pruefe "Nachricht ist signiert" grep -q '^DKIM-Signature:.*d=example.com' "$arbeit/kopf"
+im_mail postsuper -d ALL
+im_mail postconf -X defer_transports
+if [ "$art" = linux ]; then
+  pruefe "Mailserver lauscht nur lokal" test -z "$(ss -ltnH 'sport = :25' | awk '$4 !~ /^(127\.0\.0\.1|\[::1\]):25$/')"
+else
+  pruefe "Mailserver hat keinen offenen Port" test -z "$(docker compose port mail 25 2>/dev/null | grep -v ':0$' || true)"
+fi
+
+schritt "Betrieb hinter einem vorhandenen Reverse-Proxy"
+ip=$(hostname -I | awk '{print $1}')
+ueber_ip() { curl --noproxy '*' -s -o "$arbeit/seite" -w '%{http_code}' -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip:8000/anmelden/"; }
+# Bei Docker erscheint eine Anfrage vom selben Rechner mit der Adresse des Docker-Netzes.
+installiere HS_ZERTIFIKAT=proxy HS_PROXY_IP="$ip,172.16.0.0/12"
+pruefe "Proxy erreicht die Anwendung über die IP $ip" test "$(ueber_ip)" = 200
+pruefe "Cookies nur über HTTPS" test -n "$(curl --noproxy '*' -si -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip:8000/anmelden/" | grep -i '^set-cookie:.*secure')"
+installiere HS_PROXY_IP=192.0.2.1
+pruefe "Andere Rechner werden abgewiesen" test "$(ueber_ip)" = 403
+installiere HS_ZERTIFIKAT=eigen HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem"
+pruefe "Wieder mit eigenem Zertifikat" https_ok
+
+if [ "$art" = linux ]; then
+  schritt "Fehlerhafte Aktualisierung kehrt zur bisherigen Fassung zurück"
+  cp hagensicher/wsgi.py "$arbeit/wsgi.py"
+  echo 'raise RuntimeError("absichtlicher Fehler")' >> hagensicher/wsgi.py
+  if installiere; then exit 1; fi
+  cp "$arbeit/wsgi.py" hagensicher/wsgi.py
+  sleep 3
+  pruefe "Bisherige Fassung läuft wieder" https_ok
+fi
+
+schritt "Deinstallieren ohne Daten und neu installieren"
+./install.sh --deinstallieren --ja </dev/null
+if https_ok 2>/dev/null; then echo "Anwendung läuft noch"; exit 1; fi
+installiere
+pruefe "HTTPS antwortet wieder" https_ok
+pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
+
+schritt "Deinstallieren mit Daten"
+./install.sh --deinstallieren --mit-daten --ja </dev/null
+pruefe "Konfiguration entfernt" test ! -e "$konfig"
+if [ "$art" = docker ]; then pruefe "Datenbank entfernt" test -z "$(docker volume ls -q -f name=hagensicher_)"; fi
+
+printf '\nAlle Prüfungen für %s bestanden.\n' "$art"

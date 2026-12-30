@@ -1,0 +1,8 @@
+{% extends "basis.html" %}
+{% block titel %}Eintrag löschen{% endblock %}
+{% block inhalt %}
+<h1>Eintrag löschen?</h1>
+<p><strong>{{ person.vorname }} {{ person.nachname }}</strong>, geboren am {{ person.geburtsdatum|date:"d.m.Y" }}, wird mit dem ganzen Änderungsverlauf endgültig gelöscht.</p>
+<form method="post">{% include "formularfelder.html" %}
+<button class="gefahr">Endgültig löschen</button> <a href="{% url 'abfrage' %}">Abbrechen</a></form>
+{% endblock %}

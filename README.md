@@ -4,23 +4,81 @@ Personenregister, in dem berechtigte Benutzer Personen erfassen und gezielt abfr
 
 **[Zum Dashboard mit dem aktuellen Fortschritt](https://k42soft.github.io/HagenSicher/)**
 
-**Stand:** Phase 0. Anmeldung und Register gibt es noch nicht. Bitte keine echten Personendaten verwenden.
+**Stand:** In Entwicklung. Bitte noch keine echten Personendaten eintragen.
 
-## Installieren und starten
+## Installieren
 
-Voraussetzung ist Docker mit Docker Compose.
+Es gibt zwei Wege. Beide starten auf einem frischen Server mit Debian (ab 12) oder Ubuntu (ab 24.04): Block kopieren, im Terminal einfügen, Fragen beantworten. Das Skript installiert alles Nötige selbst und zeigt am Ende einen Link, über den du das Passwort des Administrators festlegst.
+
+### Direkt auf Linux
 
 ```sh
-./install.sh
+sudo apt-get update && \
+sudo apt-get install -y git && \
+sudo git clone https://github.com/k42soft/HagenSicher.git /opt/hagensicher-quelle && \
+cd /opt/hagensicher-quelle && \
+sudo HS_ART=linux ./install.sh
 ```
 
-Das Skript erzeugt die Geheimnisse, richtet die Datenbank ein und startet die Anwendung unter <http://127.0.0.1:8000>. Ein erneuter Aufruf aktualisiert die Anwendung und behält Einstellungen und Daten.
+### Mit Docker
 
-Die Datei `.env` enthält Geheimnisse. Sie gehört in die Datensicherung, aber nie ins Repository.
+Fehlt Docker, installiert das Skript es nach Rückfrage.
+
+```sh
+sudo apt-get update && \
+sudo apt-get install -y git && \
+sudo git clone https://github.com/k42soft/HagenSicher.git /opt/hagensicher-quelle && \
+cd /opt/hagensicher-quelle && \
+sudo HS_ART=docker ./install.sh
+```
+
+Auf anderen Linux-Systemen installierst du Docker und Git zuerst selbst und lässt die ersten beiden Zeilen weg. Meldet das System „sudo: command not found“, bist du vermutlich als root angemeldet. Dann lass `sudo` überall weg.
+
+### Was das Skript fragt
+
+| Frage | Bedeutung |
+|---|---|
+| Hostname | Name im Browser, z. B. `register.example.de` |
+| HTTPS | `proxy`, wenn ein Reverse-Proxy davor steht (Standard). Ohne Proxy: `auto` für ein kostenloses Zertifikat oder `eigen` |
+| IP-Adresse des Reverse-Proxys | Nur er darf die Anwendung ansprechen |
+| Port | Port der Anwendung auf der IP des Servers, Standard 8000 |
+| E-Mail-Versand | `extern` mit deinem Mailserver oder `eigen` |
+| Zweiter Faktor | Pflicht für `keine`, `admin_auditor` oder `alle` |
+| Erster Administrator | E-Mail, Name und Orgakennziffer |
+
+Alle Angaben lassen sich auch vorab setzen, siehe `./install.sh --hilfe`.
+
+### Hinter einem Reverse-Proxy
+
+Die Anwendung lauscht auf der IP-Adresse des Linux- oder Docker-Servers. Der Proxy muss den Hostnamen unverändert weitergeben und `X-Forwarded-Proto` setzen. Beispiel für nginx, wenn der Server die Adresse `192.0.2.10` hat:
+
+```nginx
+location / {
+    proxy_pass http://192.0.2.10:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Zwischen Proxy und Server ist die Verbindung nicht verschlüsselt. Beide sollten deshalb im selben, vertrauenswürdigen Netz stehen.
+
+### Aktualisieren, ändern, entfernen
+
+```sh
+cd /opt/hagensicher-quelle && sudo git pull && sudo ./install.sh
+```
+
+| Befehl in `/opt/hagensicher-quelle` | Wirkung |
+|---|---|
+| `sudo ./install.sh --neu-einrichten` | Angaben ändern, Daten bleiben erhalten |
+| `sudo ./install.sh --deinstallieren` | Anwendung entfernen, Daten bleiben erhalten |
+| `sudo ./install.sh --deinstallieren --mit-daten` | alles endgültig löschen |
+
+Die Einstellungen mit den Geheimnissen liegen in `/etc/hagensicher/hagensicher.env` (Linux) oder `/opt/hagensicher-quelle/.env` (Docker). Sie gehören in deine Datensicherung, aber nie in ein Repository.
 
 ## Entwickeln
 
-Nach der Installation mit automatischem Neustart bei Änderungen starten:
+Nach der Installation mit Docker im eigenen Arbeitsordner mit automatischem Neustart bei Änderungen starten:
 
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml up

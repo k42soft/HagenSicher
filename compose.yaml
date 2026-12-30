@@ -26,17 +26,58 @@ services:
       HS_DB_HOST: db
       HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
       HS_HTTPS: ${HS_HTTPS:-0}
+      HS_PORT: ${HS_PORT:-8000}
+      HS_PROXY_IP: ${HS_PROXY_IP:-}
+      HS_MAIL_HOST: ${HS_MAIL_HOST:-mail}
+      HS_MAIL_PORT: ${HS_MAIL_PORT:-25}
+      HS_MAIL_USER: ${HS_MAIL_USER:-}
+      HS_MAIL_PASSWORD: ${HS_MAIL_PASSWORD:-}
+      HS_MAIL_TLS: ${HS_MAIL_TLS:-ohne}
+      HS_MAIL_ABSENDER: ${HS_MAIL_ABSENDER:-}
     depends_on:
       db:
         condition: service_healthy
     ports:
-      # Nur lokal erreichbar. Nach außen gehört ein Proxy mit TLS davor.
-      - "127.0.0.1:${HS_PORT:-8000}:8000"
+      # Erreichbar über die IP des Servers, wenn ein vorhandener Reverse-Proxy davor steht, sonst nur lokal.
+      - "${HS_BIND:-127.0.0.1}:${HS_PORT:-8000}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/zustand/', timeout=3)"]
       interval: 5s
       timeout: 5s
       retries: 12
 
+  # Läuft nur bei HS_ZERTIFIKAT=auto oder eigen (siehe COMPOSE_PROFILES in .env).
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    environment:
+      HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
+      HS_ZIEL: web:8000
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./installation/caddy/${HS_ZERTIFIKAT:-auto}.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${HS_TLS_CERT:-/dev/null}:/zertifikat/zertifikat.pem:ro
+      - ${HS_TLS_KEY:-/dev/null}:/zertifikat/schluessel.pem:ro
+      - caddy:/data
+    depends_on:
+      web:
+        condition: service_healthy
+
+  # Läuft nur bei HS_MAIL=eigen. Verschickt E-Mails, empfängt keine und hat keinen offenen Port.
+  mail:
+    build: installation/mail
+    profiles: [mail]
+    restart: unless-stopped
+    environment:
+      HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
+      HS_MAIL_ABSENDER: ${HS_MAIL_ABSENDER:-}
+    volumes:
+      - mail_warteschlange:/var/spool/postfix
+      - mail_schluessel:/etc/dkim
+
 volumes:
   datenbank:
+  caddy:
+  mail_warteschlange:
+  mail_schluessel:

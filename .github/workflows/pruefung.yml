@@ -40,21 +40,24 @@ jobs:
       - run: uv run pytest
 
   installation:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        art: [docker, linux]
     steps:
       - uses: actions/checkout@v7
-      - name: Installieren
-        run: ./install.sh < /dev/null
-      - name: Erreichbarkeit prüfen
-        run: |
-          curl --fail --silent --show-error http://127.0.0.1:8000/zustand/
-          curl --fail --silent --show-error http://127.0.0.1:8000/ | grep Personenregister
-      - name: Erneut ausführen, Einstellungen müssen erhalten bleiben
-        run: |
-          sha256sum .env > /tmp/vorher
-          ./install.sh < /dev/null
-          sha256sum --check /tmp/vorher
+      - run: sudo tests/installation/pruefen.sh ${{ matrix.art }}
       - name: Protokolle bei Fehlern
         if: failure()
-        run: docker compose logs
+        run: |
+          sudo docker compose --profile caddy --profile mail logs || true
+          sudo journalctl -u hagensicher -u caddy -u postfix -u opendkim -n 200 --no-pager || true
+
+  skripte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck -S warning install.sh installation/mail/*.sh installation/hagensicher-befehl tests/installation/pruefen.sh

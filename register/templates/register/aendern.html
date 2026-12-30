@@ -1,0 +1,8 @@
+{% extends "basis.html" %}
+{% block titel %}Eintrag ändern{% endblock %}
+{% block inhalt %}
+<h1>Eintrag ändern</h1>
+<p>Alte und neue Werte bleiben für alle Benutzer im Änderungsverlauf sichtbar. Die Speicherfrist verlängert sich nicht.</p>
+<form method="post">{% include "formularfelder.html" %}
+<button>Änderung speichern</button> <a href="{% url 'abfrage' %}">Abbrechen</a></form>
+{% endblock %}

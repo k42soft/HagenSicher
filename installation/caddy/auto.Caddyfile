@@ -1,0 +1,5 @@
+# Zertifikat automatisch über Let's Encrypt
+{$HS_HOSTNAME} {
+	encode gzip
+	reverse_proxy {$HS_ZIEL}
+}

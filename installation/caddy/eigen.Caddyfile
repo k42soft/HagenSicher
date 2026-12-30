@@ -1,0 +1,6 @@
+# Eigenes Zertifikat
+{$HS_HOSTNAME} {
+	tls /zertifikat/zertifikat.pem /zertifikat/schluessel.pem
+	encode gzip
+	reverse_proxy {$HS_ZIEL}
+}

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Führt Verwaltungsbefehle der Anwendung aus, z. B.: hagensicher sendtestemail ich@example.de
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Bitte mit sudo ausführen." >&2; exit 1; }
+ordner=$(readlink -f "${HS_ORDNER:-/opt/hagensicher/aktuell}")
+ein_aus=--pipe
+[ -t 0 ] && [ -t 1 ] && ein_aus=--pty
+exec systemd-run --quiet --collect --wait "$ein_aus" \
+  -p User=hagensicher -p Group=hagensicher \
+  -p EnvironmentFile=/etc/hagensicher/hagensicher.env \
+  -p WorkingDirectory="$ordner" \
+  "$ordner/.venv/bin/python" manage.py "$@"

@@ -10,6 +10,10 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 COPY manage.py ./
 COPY hagensicher ./hagensicher
+COPY konten ./konten
+COPY audit ./audit
+COPY register ./register
+COPY verwaltung ./verwaltung
 # Die Werte gelten nur für diesen Schritt und landen nicht im fertigen Image.
 RUN HS_SECRET_KEY=nur-beim-bauen HS_DB_PASSWORD=nur-beim-bauen python manage.py collectstatic --noinput
 

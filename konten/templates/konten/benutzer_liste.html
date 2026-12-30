@@ -1,0 +1,13 @@
+{% extends "basis.html" %}
+{% block titel %}Benutzer{% endblock %}
+{% block inhalt %}
+<h1>Benutzer</h1>
+<p><a class="knopf" href="{% url 'benutzer_neu' %}">Benutzer anlegen</a></p>
+<table class="stapel">
+<thead><tr><th>Name</th><th>Orgakennziffer</th><th>Rolle</th><th>Stand</th></tr></thead>
+<tbody>{% for b in liste %}<tr>
+<td data-l="Name"><a href="{% url 'benutzer_bearbeiten' b.pk %}">{{ b.nachname }}, {{ b.vorname }}</a><br><span class="leise">{{ b.email }}</span></td>
+<td data-l="Orgakennziffer">{{ b.orgakennziffer }}</td><td data-l="Rolle">{{ b.get_rolle_display }}</td>
+<td data-l="Stand">{% if not b.is_active %}gesperrt{% elif not b.has_usable_password %}eingeladen{% else %}aktiv{% endif %}</td>
+</tr>{% endfor %}</tbody></table>
+{% endblock %}

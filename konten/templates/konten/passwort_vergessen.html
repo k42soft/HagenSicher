@@ -1,0 +1,8 @@
+{% extends "basis.html" %}
+{% block titel %}Passwort vergessen{% endblock %}
+{% block inhalt %}
+<h1>Passwort vergessen</h1>
+<p>Du bekommst einen Link per E-Mail, mit dem du ein neues Passwort festlegst.</p>
+<form method="post">{% include "formularfelder.html" %}
+<button>Link anfordern</button></form>
+{% endblock %}

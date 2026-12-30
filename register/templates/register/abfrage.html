@@ -1,0 +1,43 @@
+{% extends "basis.html" %}
+{% block titel %}Abfrage{% endblock %}
+{% block inhalt %}
+<h1>Personen abfragen</h1>
+{% if gesucht %}
+<section aria-labelledby="ergebnis">
+{% if zu_viele %}
+<h2 id="ergebnis" class="ergebnis">Zu viele Treffer</h2>
+<p>Es gibt mehr als {{ hoechstzahl }} Treffer. Bitte mache genauere Angaben, am besten alle drei.</p>
+{% elif not treffer %}
+<h2 id="ergebnis" class="ergebnis">Kein Treffer</h2>
+<p>Zu diesen Angaben ist niemand erfasst.</p>
+{% else %}
+<h2 id="ergebnis" class="ergebnis">{{ treffer|length }} Treffer</h2>
+{% for p in treffer %}
+<article class="treffer">
+  <h3>{{ p.vorname }} {{ p.nachname }}</h3>
+  <dl>
+    <dt>Geburtsdatum</dt><dd>{{ p.geburtsdatum|date:"d.m.Y" }}</dd>
+    <dt>Erfasst am</dt><dd>{{ p.erfasst_am|date:"d.m.Y" }}</dd>
+    <dt>Orgakennziffer</dt><dd>{{ p.orgakennziffer }}</dd>
+    <dt>Erfassungsgrund</dt><dd>{{ p.grund|linebreaksbr }}</dd>
+  </dl>
+  {% with verlauf=p.aenderungen.all %}{% if verlauf %}
+  <h4>Änderungen</h4>
+  <ol class="verlauf">{% for a in verlauf %}
+    <li><p>{{ a.zeitpunkt|date:"d.m.Y H:i" }}, Orgakennziffer {{ a.orgakennziffer }}</p>
+    <p><strong>{{ a.bezeichnung }}:</strong> <del>{{ a.alt }}</del> → {{ a.neu }}</p>
+    <p class="leise">Begründung: {{ a.begruendung }}</p></li>
+  {% endfor %}</ol>
+  {% endif %}{% endwith %}
+  <p><a href="{% url 'eintrag_aendern' p.pk %}">Ändern</a> <a href="{% url 'eintrag_loeschen' p.pk %}">Löschen</a></p>
+</article>
+{% endfor %}
+{% endif %}
+</section>
+<h2>Neue Abfrage</h2>
+{% endif %}
+<p>Nötig sind der Nachname und dazu Vorname oder Geburtsdatum. Gefunden werden auch andere Schreibweisen wie René und Rene oder Müller und Mueller.</p>
+<form method="post" action="{% url 'abfrage' %}">{% include "formularfelder.html" %}
+<button>Abfragen</button>
+<p class="hinweis">Jede Abfrage wird mit deinem Namen protokolliert.</p></form>
+{% endblock %}

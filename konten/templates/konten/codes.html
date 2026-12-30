@@ -1,0 +1,8 @@
+{% extends "basis.html" %}
+{% block titel %}Deine Wiederherstellungscodes{% endblock %}
+{% block inhalt %}
+<h1>Deine Wiederherstellungscodes</h1>
+<p>Mit diesen Codes kommst du in dein Konto, wenn dein Gerät fehlt. Jeder gilt einmal. Bewahre sie sicher auf, sie werden <strong>nur jetzt</strong> angezeigt.</p>
+<ul class="codes">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+<p><a class="knopf" href="{% url 'startseite' %}">Ich habe die Codes gesichert</a></p>
+{% endblock %}
