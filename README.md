@@ -2,6 +2,8 @@
 
 Personenregister, in dem berechtigte Benutzer Personen erfassen und gezielt abfragen. Jede Abfrage wird protokolliert. Umfang und Stand stehen in der [Roadmap](roadmap.md), die Arbeitsschritte im [Umsetzungsplan](umsetzungsplan.md).
 
+**[Zum Dashboard mit dem aktuellen Fortschritt](https://k42soft.github.io/HagenSicher/)**
+
 **Stand:** Phase 0. Anmeldung und Register gibt es noch nicht. Bitte keine echten Personendaten verwenden.
 
 ## Installieren und starten
