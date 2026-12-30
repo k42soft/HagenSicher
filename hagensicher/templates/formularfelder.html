@@ -1,0 +1,11 @@
+{% csrf_token %}
+{% if formular.non_field_errors %}<div class="meldung error" role="alert">{% for f in formular.non_field_errors %}<p>{{ f }}</p>{% endfor %}</div>{% endif %}
+{% for feld in formular.hidden_fields %}{{ feld }}{% endfor %}
+{% for feld in formular.visible_fields %}
+<div class="feld">
+  <label for="{{ feld.id_for_label }}">{{ feld.label }}{% if not feld.field.required %} <span class="leise">(freiwillig)</span>{% endif %}</label>
+  {% if feld.help_text %}<p class="hinweis" id="{{ feld.auto_id }}_helptext">{{ feld.help_text }}</p>{% endif %}
+  {{ feld }}
+  {% for f in feld.errors %}<p class="fehler" role="alert">{{ f }}</p>{% endfor %}
+</div>
+{% endfor %}

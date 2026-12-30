@@ -6,3 +6,7 @@ services:
       HS_DEBUG: "1"
     volumes:
       - ./hagensicher:/app/hagensicher:ro
+      - ./konten:/app/konten:ro
+      - ./audit:/app/audit:ro
+      - ./register:/app/register:ro
+      - ./verwaltung:/app/verwaltung:ro

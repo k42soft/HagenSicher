@@ -2,17 +2,14 @@ import logging
 
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
-from django.shortcuts import render
 from django.views.decorators.http import require_safe
+
+from konten.rechte import oeffentlich
 
 logger = logging.getLogger(__name__)
 
 
-@require_safe
-def startseite(request):
-    return render(request, "startseite.html")
-
-
+@oeffentlich
 @require_safe
 def zustand(request):
     """Meldet, ob Anwendung und Datenbank erreichbar sind, ohne Einzelheiten preiszugeben."""

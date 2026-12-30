@@ -24,32 +24,32 @@
         {
           "nr": "1a.1",
           "titel": "Angaben abfragen, prüfen und speichern, auch ohne Rückfragen nutzbar",
-          "stand": "in Arbeit"
+          "stand": "fertig"
         },
         {
           "nr": "1a.2",
           "titel": "Docker-Weg mit HTTPS in drei Varianten: automatisches Zertifikat, eigenes Zertifikat, vorhandener Proxy",
-          "stand": "in Arbeit"
+          "stand": "fertig"
         },
         {
           "nr": "1a.3",
           "titel": "Direkter Weg auf Debian/Ubuntu mit Systembenutzer, PostgreSQL und automatischem Start",
-          "stand": "in Arbeit"
+          "stand": "fertig"
         },
         {
           "nr": "1a.4",
           "titel": "Externer Mailserver mit Testnachricht",
-          "stand": "in Arbeit"
+          "stand": "fertig"
         },
         {
           "nr": "1a.5",
           "titel": "Eigener Mailserver mit Signatur (DKIM), Anzeige der DNS-Einträge und Prüfung von Port 25",
-          "stand": "in Arbeit"
+          "stand": "fertig"
         },
         {
           "nr": "1a.6",
           "titel": "Aktualisieren mit vorheriger Sicherung, Rückkehr bei Fehlern, Deinstallieren",
-          "stand": "in Arbeit"
+          "stand": "fertig"
         }
       ]
     },
@@ -60,42 +60,42 @@
         {
           "nr": "1b.1",
           "titel": "Benutzermodell mit E-Mail als Anmeldename, eindeutiger Orgakennziffer und genau einer Rolle",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.2",
           "titel": "Audit-Grundlage samt Schutz in der Datenbank",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.3",
           "titel": "Anmelden, Abmelden, Sperre nach Fehlversuchen, Sitzungsablauf",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.4",
           "titel": "Rechteprüfung für jede Seite",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.5",
           "titel": "Benutzerverwaltung, Einladung per E-Mail, Hinweis an die alte Adresse bei Änderung",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.6",
           "titel": "Passwort zurücksetzen per E-Mail und Notfallbefehl auf dem Server",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.7",
           "titel": "Zweiter Faktor, Wiederherstellungscodes, Pflicht in drei Stufen",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "1b.8",
           "titel": "Erster Administrator und Pflicht zum zweiten Faktor im Installationsskript",
-          "stand": "offen"
+          "stand": "fertig"
         }
       ]
     },
@@ -106,22 +106,22 @@
         {
           "nr": "2.1",
           "titel": "Personenmodell mit Suchform der Namen",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "2.2",
           "titel": "Regeln für Schreibvarianten: Akzente, Umlaute, ß, Groß-/Kleinschreibung, Bindestrich, Apostroph",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "2.3",
           "titel": "Formular mit Erfassungsgrund, Prüfung des Datums und Hinweis am Freitext",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "2.4",
           "titel": "Audit-Eintrag beim Erfassen, kein Hinweis auf vorhandene Einträge",
-          "stand": "offen"
+          "stand": "fertig"
         }
       ]
     },
@@ -132,32 +132,32 @@
         {
           "nr": "3.1",
           "titel": "Abfrage mit Pflichtangaben, Abfragegrund, Trefferobergrenze und Limit pro Benutzer",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "3.2",
           "titel": "Audit-Eintrag vor dem Ergebnis, mit Suchangaben und gezeigten Einträgen",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "3.3",
           "titel": "Trefferliste mit Erfassungsdatum, Erfassungsgrund und Orgakennziffer",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "3.4",
           "titel": "Eintrag ändern mit Begründung und sichtbarem Verlauf",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "3.5",
           "titel": "Eintrag löschen mit Begründung",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "3.6",
           "titel": "Audit-Ansicht mit Filter nach Zeitraum, Benutzer und Orgakennziffer",
-          "stand": "offen"
+          "stand": "fertig"
         }
       ]
     },

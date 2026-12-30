@@ -3,12 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titel %}HagenSicher{% endblock %}</title>
+  <title>{% block titel %}HagenSicher{% endblock %} – HagenSicher</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'stil.css' %}">
 </head>
 <body>
-  <header><a href="{% url 'startseite' %}">HagenSicher</a></header>
-  <main>{% block inhalt %}{% endblock %}</main>
+  <header>
+    <a class="marke" href="{% url 'startseite' %}">HagenSicher</a>
+    {% if user.is_authenticated %}
+    <nav aria-label="Hauptnavigation">
+      {% block navigation %}{% include "navigation.html" %}{% endblock %}
+      <a href="{% url 'konto' %}">{{ user }}</a>
+      <form method="post" action="{% url 'abmelden' %}">{% csrf_token %}<button class="schlicht">Abmelden</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% for message in messages %}<p class="meldung {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block inhalt %}{% endblock %}
+  </main>
 </body>
 </html>

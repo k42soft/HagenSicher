@@ -9,15 +9,15 @@ Die einzelnen Arbeitsschritte stehen im [Umsetzungsplan](umsetzungsplan.md).
 ## Fortschritt
 
 <!-- fortschritt:anfang -->
-Stand 30.12.2026: 2 von 33 Arbeitspaketen sind fertig.
+Stand 30.12.2026: 26 von 33 Arbeitspaketen sind fertig.
 
 | Phase | Fertig | Stand |
 |---|---|---|
 | 0: Grundlage | 2 von 2 | fertig |
-| 1a: Installationsskript | 0 von 6 | in Arbeit |
-| 1b: Anmeldung, Benutzer und Rollen | 0 von 8 | offen |
-| 2: Personen erfassen | 0 von 4 | offen |
-| 3: Abfrage und Audit | 0 von 6 | offen |
+| 1a: Installationsskript | 6 von 6 | fertig |
+| 1b: Anmeldung, Benutzer und Rollen | 8 von 8 | fertig |
+| 2: Personen erfassen | 4 von 4 | fertig |
+| 3: Abfrage und Audit | 6 von 6 | fertig |
 | 4: Einstellungen und Speicherfristen | 0 von 3 | offen |
 | 5: Sicherheit und Betrieb | 0 von 4 | offen |
 <!-- fortschritt:ende -->
@@ -55,7 +55,7 @@ Ein einziges Skript, `install.sh`, richtet alles ein. Es fragt die nötigen Anga
 |---|---|
 | Art der Installation | mit Docker oder direkt auf Debian oder Ubuntu |
 | Abhängigkeiten | Das Skript prüft das System und installiert Fehlendes nach Rückfrage: Docker oder Python, PostgreSQL und Webserver |
-| Erreichbarkeit | Hostname mit automatischem Zertifikat (Let's Encrypt), eigenes Zertifikat oder ein vorhandener Proxy |
+| Erreichbarkeit | hinter einem vorhandenen Reverse-Proxy über die IP des Servers (Standard), sonst mit automatischem Zertifikat (Let's Encrypt) oder eigenem Zertifikat |
 | E-Mail | externer Mailserver oder ein eigener, den das Skript mit einrichtet |
 | Anmeldung | erster Administrator, Pflicht zum zweiten Faktor |
 | Datensicherung | freiwillig: täglich verschlüsselt auf dem Server, 14 Tage aufbewahrt, dazu auf Wunsch eine Kopie auf ein SFTP-Ziel |
@@ -100,7 +100,7 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts anderes entschieden wird.
 
 - **Keine Liste:** Es gibt keine Übersicht und keinen Export der erfassten Personen, für keine Rolle. Das gilt auch für die eingebaute Verwaltungsoberfläche von Django: Personendaten sind dort nicht erreichbar.
-- **Grenzen der Ähnlichkeitssuche:** Pflicht sind der Nachname und dazu Vorname oder Geburtsdatum. Gefunden werden nur andere Schreibweisen desselben Namens: Akzente (René/Rene), Umlaute und ß (Müller/Mueller, Groß/Gross), Groß- und Kleinschreibung sowie Bindestrich, Leerzeichen und Apostroph. Bloß ähnlich klingende Namen wie Meier und Mayer gelten als verschieden. Ein angegebenes Geburtsdatum muss genau stimmen. Platzhalter und einzelne Buchstaben sind nicht erlaubt.
+- **Grenzen der Ähnlichkeitssuche:** Pflicht sind der Nachname und dazu Vorname oder Geburtsdatum. Gefunden werden nur andere Schreibweisen desselben Namens: Akzente (René/Rene), Umlaute und ß (Müller/Mueller, Groß/Gross), Groß- und Kleinschreibung sowie Bindestrich, Leerzeichen und Apostroph. Bloß ähnlich klingende Namen wie Meier und Mayer gelten als verschieden. Ein angegebenes Geburtsdatum muss genau stimmen. Platzhalter sind nicht erlaubt.
 - **Begrenzte Trefferliste:** Eine Abfrage zeigt höchstens 10 Treffer, der Wert ist einstellbar. Gibt es mehr, fordert die Anwendung genauere Angaben und zeigt keine Treffer.
 - **Kein Hinweis auf Dubletten:** Beim Erfassen meldet die Anwendung nicht, ob eine Person schon vorhanden ist. Sonst wäre das Erfassen eine Abfrage ohne Audit-Eintrag.
 - **Erst Audit, dann Ergebnis:** Lässt sich der Audit-Eintrag nicht schreiben, wird kein Ergebnis angezeigt. Auch Abfragen ohne Treffer werden protokolliert.

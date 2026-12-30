@@ -1,0 +1,8 @@
+{% extends "basis.html" %}
+{% block titel %}Zweiter Faktor{% endblock %}
+{% block inhalt %}
+<h1>Zweiter Faktor</h1>
+<p>Gib den Code aus deiner Authenticator-App ein. Ohne dein Gerät kannst du einen Wiederherstellungscode verwenden.</p>
+<form method="post">{% include "formularfelder.html" %}
+<button>Anmelden</button></form>
+{% endblock %}

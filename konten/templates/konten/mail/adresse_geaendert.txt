@@ -1,0 +1,8 @@
+{% autoescape off %}Hallo {{ benutzer.vorname }} {{ benutzer.nachname }},
+
+die E-Mail-Adresse deines Kontos bei HagenSicher wurde von einem
+Administrator geändert. Diese Adresse gehört nun nicht mehr zu deinem Konto.
+
+Hast du das nicht veranlasst, melde dich bitte umgehend bei einem Auditor
+oder bei der Stelle, die HagenSicher betreibt.
+{% endautoescape %}

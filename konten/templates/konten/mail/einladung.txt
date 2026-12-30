@@ -1,0 +1,10 @@
+{% autoescape off %}Hallo {{ benutzer.vorname }} {{ benutzer.nachname }},
+
+für dich wurde ein Zugang zum Personenregister HagenSicher angelegt.
+Bitte lege über diesen Link dein Passwort fest:
+
+{{ link }}
+
+Der Link gilt 24 Stunden und nur einmal. Danach kannst du unter
+{{ basis }}/passwort-vergessen/ einen neuen anfordern.
+{% endautoescape %}

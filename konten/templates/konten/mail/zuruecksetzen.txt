@@ -1,0 +1,9 @@
+{% autoescape off %}Hallo {{ benutzer.vorname }} {{ benutzer.nachname }},
+
+über diesen Link kannst du ein neues Passwort für HagenSicher festlegen:
+
+{{ link }}
+
+Der Link gilt 24 Stunden und nur einmal. Hast du kein neues Passwort
+angefordert, kannst du diese Nachricht ignorieren.
+{% endautoescape %}

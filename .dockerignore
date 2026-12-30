@@ -3,4 +3,8 @@
 !uv.lock
 !manage.py
 !hagensicher
+!konten
+!audit
+!register
+!verwaltung
 **/__pycache__

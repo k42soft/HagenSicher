@@ -1,0 +1,7 @@
+{% extends "basis.html" %}
+{% block titel %}Passwort ändern{% endblock %}
+{% block inhalt %}
+<h1>Passwort ändern</h1>
+<form method="post">{% include "formularfelder.html" %}
+<button>Passwort speichern</button> <a href="{% url 'konto' %}">Abbrechen</a></form>
+{% endblock %}

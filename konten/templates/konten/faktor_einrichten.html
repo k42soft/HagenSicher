@@ -1,0 +1,15 @@
+{% extends "basis.html" %}
+{% block titel %}Zweiten Faktor einrichten{% endblock %}
+{% block inhalt %}
+<h1>Zweiten Faktor einrichten</h1>
+{% if pflicht %}<p class="meldung">Für deine Rolle ist der zweite Faktor Pflicht. Bitte richte ihn jetzt ein.</p>{% endif %}
+<ol>
+<li>Öffne eine Authenticator-App auf deinem Smartphone.</li>
+<li>Scanne dieses Bild oder gib den Schlüssel von Hand ein.</li>
+<li>Gib den sechsstelligen Code aus der App hier ein.</li>
+</ol>
+<p><img class="qr" src="{{ bild }}" alt="QR-Code mit dem Schlüssel, der auch darunter steht"></p>
+<p>Schlüssel: <code>{{ geheimnis }}</code></p>
+<form method="post">{% include "formularfelder.html" %}
+<button>Einrichten</button></form>
+{% endblock %}

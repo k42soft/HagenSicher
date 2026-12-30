@@ -1,0 +1,7 @@
+{% extends "basis.html" %}
+{% block titel %}Dieser Link gilt nicht mehr{% endblock %}
+{% block inhalt %}
+<h1>Dieser Link gilt nicht mehr</h1>
+<p>Der Link ist abgelaufen oder wurde schon benutzt.</p>
+<p><a href="{% url 'passwort_vergessen' %}">Neuen Link anfordern</a></p>
+{% endblock %}
