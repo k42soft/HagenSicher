@@ -4,7 +4,7 @@ Personenregister, in dem berechtigte Benutzer Personen erfassen und gezielt abfr
 
 **[Zum Dashboard mit dem aktuellen Fortschritt](https://k42soft.github.io/HagenSicher/)**
 
-**Stand:** In Entwicklung. Bitte noch keine echten Personendaten eintragen.
+**Stand:** Alle Phasen des Umsetzungsplans sind umgesetzt. Bitte trage echte Personendaten erst ein, wenn die [datenschutzrechtlichen Fragen](roadmap.md) geklärt sind.
 
 ## Installieren
 
