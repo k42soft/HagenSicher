@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HagenSicher Fortschritt</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a1f);--ink:light-dark(#16232a,#e6eef1);--leise:light-dark(#53646c,#a3b4bb);
+--linie:light-dark(#d5dee2,#2b3c44);--fertig:light-dark(#1d4e5f,#6fb7cd);--arbeit:light-dark(#c4600a,#f2a04e);--leer:light-dark(#e4eaed,#24343b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#1d4e5f;color:#fff}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band>*{max-width:1080px;margin-inline:auto}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+header p{margin:0 auto}
+.gesamt{display:flex;gap:4px;margin-block:28px 12px;list-style:none;padding:0;height:44px}
+.gesamt li{flex:1;border-radius:3px;background:#ffffff2e}
+.gesamt .fertig{background:#fff}.gesamt .arbeit{background:#f2a04e}
+.legende{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:14px}
+.legende span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:#ffffff2e}
+.legende .fertig::before{background:#fff}.legende .arbeit::before{background:#f2a04e}
+details{border-top:1px solid var(--linie)}
+details:last-of-type{border-bottom:1px solid var(--linie)}
+summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:16px 0;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline:3px solid var(--arbeit);outline-offset:2px}
+summary b{font-size:18px}
+summary .zahl{color:var(--leise);font-variant-numeric:tabular-nums}
+.balken{grid-column:1/-1;height:8px;border-radius:4px;background:var(--leer);overflow:hidden}
+.balken i{display:block;height:100%;background:var(--fertig)}
+details ul{list-style:none;margin:0;padding:0 0 16px}
+details li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:12px;padding:7px 0}
+details li>:first-child{color:var(--leise);font-variant-numeric:tabular-nums}
+.stand{font-size:14px;font-weight:600;color:var(--leise)}
+.stand.fertig{color:var(--fertig)}.stand.arbeit{color:var(--arbeit)}
+footer{color:var(--leise);font-size:14px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1 id="titel">Fortschritt HagenSicher</h1>
+  <p id="stand">Der Fortschritt wird geladen.</p>
+  <ol class="gesamt" id="gesamt" aria-hidden="true"></ol>
+  <p class="legende"><span class="fertig">fertig</span><span class="arbeit">in Arbeit</span><span>offen</span></p>
+</header>
+<main class="band"><div id="phasen"></div></main>
+<footer class="band"><p>Personenregister mit protokollierten Abfragen.
+<a href="https://github.com/k42soft/HagenSicher/blob/main/roadmap.md">Roadmap</a> ·
+<a href="https://github.com/k42soft/HagenSicher/blob/main/umsetzungsplan.md">Umsetzungsplan</a></p></footer>
+<script>
+{
+const klasse = {"fertig": "fertig", "in Arbeit": "arbeit", "offen": ""};
+const neu = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const zeigen = daten => {
+  const alle = daten.phasen.flatMap(p => p.pakete);
+  const zahl = liste => liste.filter(p => p.stand === "fertig").length;
+  document.getElementById("titel").textContent = `${zahl(alle)} von ${alle.length} Arbeitspaketen fertig`;
+  const [j, m, t] = daten.aktualisiert.split("-");
+  const jetzt = daten.phasen.find(p => zahl(p.pakete) < p.pakete.length);
+  document.getElementById("stand").textContent = `Stand ${t}.${m}.${j}. ` + (jetzt ? `Aktuell: Phase ${jetzt.nr}, ${jetzt.titel}.` : "Alle Phasen sind abgeschlossen.");
+  document.getElementById("gesamt").append(...alle.map(p => neu("li", "", klasse[p.stand])));
+  document.getElementById("phasen").append(...daten.phasen.map(phase => {
+    const box = neu("details"), kopf = neu("summary"), balken = neu("span", "", "balken"), i = neu("i"), liste = neu("ul");
+    box.open = phase === jetzt;
+    i.style.width = `${100 * zahl(phase.pakete) / phase.pakete.length}%`;
+    balken.append(i);
+    kopf.append(neu("b", `Phase ${phase.nr}: ${phase.titel}`), neu("span", `${zahl(phase.pakete)} von ${phase.pakete.length}`, "zahl"), balken);
+    liste.append(...phase.pakete.map(p => {
+      const zeile = neu("li");
+      zeile.append(neu("span", p.nr), neu("span", p.titel), neu("span", p.stand, `stand ${klasse[p.stand]}`));
+      return zeile;
+    }));
+    box.append(kopf, liste);
+    return box;
+  }));
+};
+fetch("fortschritt.json", {cache: "no-cache"}).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(zeigen)
+  .catch(() => { document.getElementById("stand").textContent = "Der Fortschritt konnte nicht geladen werden. Bitte lade die Seite neu."; });
+}
+</script>
+</body>
+</html>

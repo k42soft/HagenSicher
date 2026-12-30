@@ -6,15 +6,17 @@ Dieser Plan zerlegt die [Roadmap](roadmap.md) in einzelne Arbeitspakete. Die Roa
 
 ## Reihenfolge
 
-| Phase | Ergebnis | Baut auf | Stand |
-|---|---|---|---|
-| 0 | Leere Anwendung startet mit einem Befehl | – | fertig |
-| 1a | Installation mit Docker oder direkt auf Debian/Ubuntu | 0 | in Arbeit |
-| 1b | Anmeldung, Benutzer und Rollen | 0, für Passwort-E-Mails 1a | offen |
-| 2 | Personen erfassen | 1b | offen |
-| 3 | Abfragen, Audit-Ansicht, Ändern und Löschen | 2 | offen |
-| 4 | Einstellungen und Speicherfristen | 3 | offen |
-| 5 | Sicherheit und Betrieb | 1a bis 4 | offen |
+| Phase | Ergebnis | Baut auf |
+|---|---|---|
+| 0 | Leere Anwendung startet mit einem Befehl | – |
+| 1a | Installation mit Docker oder direkt auf Debian/Ubuntu | 0 |
+| 1b | Anmeldung, Benutzer und Rollen | 0, für Passwort-E-Mails 1a |
+| 2 | Personen erfassen | 1b |
+| 3 | Abfragen, Audit-Ansicht, Ändern und Löschen | 2 |
+| 4 | Einstellungen und Speicherfristen | 3 |
+| 5 | Sicherheit und Betrieb | 1a bis 4 |
+
+Der aktuelle Stand steht in der Roadmap und im [Dashboard](https://k42soft.github.io/HagenSicher/).
 
 Nach Phase 3 lässt sich der ganze Ablauf mit erfundenen Daten ausprobieren. Echte Personendaten dürfen erst nach Phase 5 und der datenschutzrechtlichen Klärung hinein.
 
