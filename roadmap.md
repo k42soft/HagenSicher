@@ -6,15 +6,15 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 ## Entscheidungen
 
-Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet der Plan mit der Empfehlung.
+Alle fünfzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
 | E1 | Welche Angaben muss eine Abfrage enthalten? | Vorname, Nachname und Geburtsdatum, exakt | Nachname und Geburtsdatum; Ähnlichkeitssuche | Phase 3 | **entschieden:** Ähnlichkeitssuche, nur für Schreibvarianten desselben Namens |
 | E2 | Was zeigt ein Treffer? | Treffer, Erfassungsdatum und Orgakennziffer | nur ja/nein; zusätzlich Name des Erfassers | Phase 3 | **entschieden:** wie empfohlen, zusätzlich der Erfassungsgrund |
 | E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Organisationen | nur die eigene Orgakennziffer | Phase 3 | **entschieden:** wie empfohlen |
-| E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1 | **entschieden:** wie empfohlen |
-| E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | **entschieden:** freiwillig, Pflicht über das Installationsskript einstellbar |
+| E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1b | **entschieden:** wie empfohlen |
+| E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1b | **entschieden:** freiwillig, Pflicht über das Installationsskript einstellbar |
 | E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | **entschieden:** wie empfohlen |
 | E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | **entschieden:** wie empfohlen |
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | **entschieden:** wie empfohlen |
@@ -24,7 +24,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet 
 | E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** wie empfohlen |
 | E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld |
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | **entschieden:** wie empfohlen |
-| E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | offen |
+| E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | **entschieden:** wie empfohlen |
 
 ## Installation
 
@@ -83,7 +83,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Erst Audit, dann Ergebnis:** Lässt sich der Audit-Eintrag nicht schreiben, wird kein Ergebnis angezeigt. Auch Abfragen ohne Treffer werden protokolliert.
 - **Audit nicht änderbar:** Über die Anwendung kann niemand Audit-Einträge ändern oder einzeln löschen. Nur der Löschlauf entfernt sie nach Ablauf der Frist.
 - **Begrenzte Zahl an Abfragen:** Pro Benutzer gilt ein einstellbares Limit gegen massenhaftes Ausprobieren.
-- **Korrektur und Löschung:** Gefundene Einträge können gemäß E15 berichtigt oder gelöscht werden. Beides wird protokolliert.
+- **Korrektur und Löschung:** Benutzer können gefundene Einträge der eigenen Orgakennziffer berichtigen oder löschen. Beides wird protokolliert.
 - **Keine Verlängerung:** Läuft die Frist eines Eintrags ab, wird er gelöscht. Wer ihn weiter braucht, erfasst die Person neu.
 - **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Organisationen den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
 - **Zweiter Faktor:** Jeder kann freiwillig eine Authenticator-App einrichten. Das Installationsskript fragt, für wen sie Pflicht ist: niemanden (Standard), Administratoren und Auditoren oder alle. Administratoren können das später in der Verwaltung ändern, die Änderung wird protokolliert.

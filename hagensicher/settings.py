@@ -26,7 +26,7 @@ SECRET_KEY = pflicht("HS_SECRET_KEY")
 HOSTNAME = os.environ.get("HS_HOSTNAME", "localhost")
 ALLOWED_HOSTS = list({HOSTNAME, "localhost", "127.0.0.1"})
 
-# contrib.auth fehlt absichtlich: Das eigene Benutzermodell aus Phase 1 muss
+# contrib.auth fehlt absichtlich: Das eigene Benutzermodell aus Phase 1b muss
 # vor der ersten Migration der Benutzertabellen feststehen.
 INSTALLED_APPS = [
     "django.contrib.sessions",
