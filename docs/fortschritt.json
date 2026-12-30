@@ -1,0 +1,213 @@
+{
+  "aktualisiert": "2026-12-30",
+  "phasen": [
+    {
+      "nr": "0",
+      "titel": "Grundlage",
+      "pakete": [
+        {
+          "nr": "0.1",
+          "titel": "Projektgerüst mit Django und PostgreSQL",
+          "stand": "fertig"
+        },
+        {
+          "nr": "0.2",
+          "titel": "Automatische Tests und Codeprüfung",
+          "stand": "fertig"
+        }
+      ]
+    },
+    {
+      "nr": "1a",
+      "titel": "Installationsskript",
+      "pakete": [
+        {
+          "nr": "1a.1",
+          "titel": "Angaben abfragen, prüfen und speichern, auch ohne Rückfragen nutzbar",
+          "stand": "in Arbeit"
+        },
+        {
+          "nr": "1a.2",
+          "titel": "Docker-Weg mit HTTPS in drei Varianten: automatisches Zertifikat, eigenes Zertifikat, vorhandener Proxy",
+          "stand": "in Arbeit"
+        },
+        {
+          "nr": "1a.3",
+          "titel": "Direkter Weg auf Debian/Ubuntu mit Systembenutzer, PostgreSQL und automatischem Start",
+          "stand": "in Arbeit"
+        },
+        {
+          "nr": "1a.4",
+          "titel": "Externer Mailserver mit Testnachricht",
+          "stand": "in Arbeit"
+        },
+        {
+          "nr": "1a.5",
+          "titel": "Eigener Mailserver mit Signatur (DKIM), Anzeige der DNS-Einträge und Prüfung von Port 25",
+          "stand": "in Arbeit"
+        },
+        {
+          "nr": "1a.6",
+          "titel": "Aktualisieren mit vorheriger Sicherung, Rückkehr bei Fehlern, Deinstallieren",
+          "stand": "in Arbeit"
+        }
+      ]
+    },
+    {
+      "nr": "1b",
+      "titel": "Anmeldung, Benutzer und Rollen",
+      "pakete": [
+        {
+          "nr": "1b.1",
+          "titel": "Benutzermodell mit E-Mail als Anmeldename, eindeutiger Orgakennziffer und genau einer Rolle",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.2",
+          "titel": "Audit-Grundlage samt Schutz in der Datenbank",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.3",
+          "titel": "Anmelden, Abmelden, Sperre nach Fehlversuchen, Sitzungsablauf",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.4",
+          "titel": "Rechteprüfung für jede Seite",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.5",
+          "titel": "Benutzerverwaltung, Einladung per E-Mail, Hinweis an die alte Adresse bei Änderung",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.6",
+          "titel": "Passwort zurücksetzen per E-Mail und Notfallbefehl auf dem Server",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.7",
+          "titel": "Zweiter Faktor, Wiederherstellungscodes, Pflicht in drei Stufen",
+          "stand": "offen"
+        },
+        {
+          "nr": "1b.8",
+          "titel": "Erster Administrator und Pflicht zum zweiten Faktor im Installationsskript",
+          "stand": "offen"
+        }
+      ]
+    },
+    {
+      "nr": "2",
+      "titel": "Personen erfassen",
+      "pakete": [
+        {
+          "nr": "2.1",
+          "titel": "Personenmodell mit Suchform der Namen",
+          "stand": "offen"
+        },
+        {
+          "nr": "2.2",
+          "titel": "Regeln für Schreibvarianten: Akzente, Umlaute, ß, Groß-/Kleinschreibung, Bindestrich, Apostroph",
+          "stand": "offen"
+        },
+        {
+          "nr": "2.3",
+          "titel": "Formular mit Erfassungsgrund, Prüfung des Datums und Hinweis am Freitext",
+          "stand": "offen"
+        },
+        {
+          "nr": "2.4",
+          "titel": "Audit-Eintrag beim Erfassen, kein Hinweis auf vorhandene Einträge",
+          "stand": "offen"
+        }
+      ]
+    },
+    {
+      "nr": "3",
+      "titel": "Abfrage und Audit",
+      "pakete": [
+        {
+          "nr": "3.1",
+          "titel": "Abfrage mit Pflichtangaben, Abfragegrund, Trefferobergrenze und Limit pro Benutzer",
+          "stand": "offen"
+        },
+        {
+          "nr": "3.2",
+          "titel": "Audit-Eintrag vor dem Ergebnis, mit Suchangaben und gezeigten Einträgen",
+          "stand": "offen"
+        },
+        {
+          "nr": "3.3",
+          "titel": "Trefferliste mit Erfassungsdatum, Erfassungsgrund und Orgakennziffer",
+          "stand": "offen"
+        },
+        {
+          "nr": "3.4",
+          "titel": "Eintrag ändern mit Begründung und sichtbarem Verlauf",
+          "stand": "offen"
+        },
+        {
+          "nr": "3.5",
+          "titel": "Eintrag löschen mit Begründung",
+          "stand": "offen"
+        },
+        {
+          "nr": "3.6",
+          "titel": "Audit-Ansicht mit Filter nach Zeitraum, Benutzer und Orgakennziffer",
+          "stand": "offen"
+        }
+      ]
+    },
+    {
+      "nr": "4",
+      "titel": "Einstellungen und Speicherfristen",
+      "pakete": [
+        {
+          "nr": "4.1",
+          "titel": "Einstellungen in der Datenbank mit Standardwerten und Seite für Administratoren",
+          "stand": "offen"
+        },
+        {
+          "nr": "4.2",
+          "titel": "Täglicher Löschlauf für Register und Audit in beiden Installationsarten",
+          "stand": "offen"
+        },
+        {
+          "nr": "4.3",
+          "titel": "Warnung mit Anzahl betroffener Einträge vor dem Verkürzen einer Frist",
+          "stand": "offen"
+        }
+      ]
+    },
+    {
+      "nr": "5",
+      "titel": "Sicherheit und Betrieb",
+      "pakete": [
+        {
+          "nr": "5.1",
+          "titel": "Verschlüsselte tägliche Datensicherung mit freiwilligem SFTP-Ziel, im Skript und in der Verwaltung einstellbar",
+          "stand": "offen"
+        },
+        {
+          "nr": "5.2",
+          "titel": "Sicherheitsprüfung der ganzen Anwendung und Beheben der Funde",
+          "stand": "offen"
+        },
+        {
+          "nr": "5.3",
+          "titel": "Überwachung: Löschlauf, Sicherung, E-Mail-Versand und Zertifikat",
+          "stand": "offen"
+        },
+        {
+          "nr": "5.4",
+          "titel": "Betriebsanleitung und je eine Kurzanleitung für die drei Rollen",
+          "stand": "offen"
+        }
+      ]
+    }
+  ],
+  "fragen": []
+}

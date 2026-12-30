@@ -6,6 +6,24 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 Die einzelnen Arbeitsschritte stehen im [Umsetzungsplan](umsetzungsplan.md).
 
+## Fortschritt
+
+<!-- fortschritt:anfang -->
+Stand 30.12.2026: 2 von 33 Arbeitspaketen sind fertig.
+
+| Phase | Fertig | Stand |
+|---|---|---|
+| 0: Grundlage | 2 von 2 | fertig |
+| 1a: Installationsskript | 0 von 6 | in Arbeit |
+| 1b: Anmeldung, Benutzer und Rollen | 0 von 8 | offen |
+| 2: Personen erfassen | 0 von 4 | offen |
+| 3: Abfrage und Audit | 0 von 6 | offen |
+| 4: Einstellungen und Speicherfristen | 0 von 3 | offen |
+| 5: Sicherheit und Betrieb | 0 von 4 | offen |
+<!-- fortschritt:ende -->
+
+Der Stand jedes Arbeitspakets steht im [Dashboard](https://k42soft.github.io/HagenSicher/).
+
 ## Entscheidungen
 
 Alle sechzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
@@ -103,8 +121,6 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 ## Phasen
 
 ### Phase 0: Grundlage
-
-**Status:** umgesetzt am 30.12.2026
 
 - Projektgerüst mit Django (aktuelle LTS-Version), PostgreSQL und lokale Entwicklungsumgebung mit Containern
 - Erste Fassung des Installationsskripts, das die Anwendung einrichtet und startet
