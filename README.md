@@ -43,6 +43,7 @@ Auf anderen Linux-Systemen installierst du Docker und Git zuerst selbst und läs
 | IP-Adresse des Reverse-Proxys | Nur er darf die Anwendung ansprechen |
 | Port | Port der Anwendung auf der IP des Servers, Standard 8000 |
 | E-Mail-Versand | `extern` mit deinem Mailserver oder `eigen` |
+| Datensicherung | Täglich verschlüsselt, auf Wunsch mit Kopie auf einen SFTP-Server |
 | Zweiter Faktor | Pflicht für `keine`, `admin_auditor` oder `alle` |
 | Erster Administrator | E-Mail, Name und Orgakennziffer |
 
@@ -75,6 +76,11 @@ cd /opt/hagensicher-quelle && sudo git pull && sudo ./install.sh
 | `sudo ./install.sh --deinstallieren --mit-daten` | alles endgültig löschen |
 
 Die Einstellungen mit den Geheimnissen liegen in `/etc/hagensicher/hagensicher.env` (Linux) oder `/opt/hagensicher-quelle/.env` (Docker). Sie gehören in deine Datensicherung, aber nie in ein Repository.
+
+## Anleitungen
+
+- [Betriebsanleitung](anleitungen/betrieb.md): Befehle, Datensicherung und Wiederherstellung, Sicherheit, Fehlersuche
+- Kurzanleitungen für [Benutzer](anleitungen/benutzer.md), [Auditoren](anleitungen/auditor.md) und [Administratoren](anleitungen/administrator.md)
 
 ## Entwickeln
 

@@ -1,0 +1,6 @@
+{% autoescape off %}Bei HagenSicher ist etwas gestört:
+
+{% for z in liste %}- {{ z }}: {{ z.text }}
+{% endfor %}
+Den aktuellen Stand siehst du unter {{ basis }}/einstellungen/
+{% endautoescape %}

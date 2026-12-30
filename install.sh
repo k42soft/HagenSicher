@@ -13,7 +13,7 @@ readonly CADDY_MARKE=/etc/hagensicher/eigener-webserver
 readonly MAIL_MARKE=/etc/hagensicher/eigener-mailserver
 readonly VARIABLEN=(HS_ART HS_HOSTNAME HS_PORT HS_BIND HS_ZERTIFIKAT HS_PROXY_IP HS_TLS_CERT HS_TLS_KEY HS_HTTPS
   HS_MAIL HS_MAIL_HOST HS_MAIL_PORT HS_MAIL_USER HS_MAIL_PASSWORD HS_MAIL_TLS HS_MAIL_ABSENDER
-  HS_SECRET_KEY HS_DB_HOST HS_DB_PORT HS_DB_PASSWORD)
+  HS_SECRET_KEY HS_DB_HOST HS_DB_PORT HS_DB_PASSWORD HS_SICHERUNG_KENNWORT)
 
 hilfe() {
   cat <<'HILFE'
@@ -37,6 +37,8 @@ Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
   HS_MAIL_TLS       starttls | tls | ohne
   HS_ADMIN_EMAIL, HS_ADMIN_VORNAME, HS_ADMIN_NACHNAME, HS_ADMIN_KENNZIFFER   erster Administrator
   HS_FAKTOR_PFLICHT keine | admin_auditor | alle (zweiter Faktor bei der Anmeldung)
+  HS_SICHERUNG      ja | nein (tägliche Datensicherung)
+  HS_SFTP           zusätzliche Kopie, z. B. sicherung@server.example.de:22/ordner (freiwillig)
   HS_TESTMAIL_AN    Empfänger einer Testnachricht (freiwillig)
 HILFE
 }
@@ -98,6 +100,8 @@ pruefe() {
     HS_HOSTNAME) [[ "$wert" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || { echo "Das ist kein gültiger Hostname."; return 1; } ;;
     HS_MAIL_HOST) [[ "$wert" =~ ^[A-Za-z0-9.:-]+$ ]] || { echo "Das ist kein gültiger Servername."; return 1; } ;;
     HS_PORT|HS_MAIL_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= 1 && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen 1 und 65535 angeben."; return 1; } ;;
+    HS_SICHERUNG) [[ "$wert" =~ ^(ja|nein)$ ]] || { echo "Bitte ja oder nein angeben."; return 1; } ;;
+    HS_SFTP) [[ "$wert" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?$ ]] || { echo "Bitte in der Form benutzer@server:port/ordner angeben."; return 1; } ;;
     HS_FAKTOR_PFLICHT) [[ "$wert" =~ ^(keine|admin_auditor|alle)$ ]] || { echo "Bitte keine, admin_auditor oder alle angeben."; return 1; } ;;
     HS_MAIL_ABSENDER|HS_TESTMAIL_AN|HS_ADMIN_EMAIL) [[ "$wert" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "Das ist keine gültige E-Mail-Adresse."; return 1; } ;;
     HS_MAIL_USER|HS_MAIL_PASSWORD) [[ "$wert" != *[!\ -~]* ]] || { echo "Umlaute und andere Sonderzeichen außerhalb von ASCII sind hier nicht möglich."; return 1; } ;;
@@ -203,6 +207,7 @@ angaben_erfassen() {
 
   HS_SECRET_KEY=${GESPEICHERT[HS_SECRET_KEY]:-$(zufall)}
   HS_DB_PASSWORD=${GESPEICHERT[HS_DB_PASSWORD]:-$(zufall)}
+  HS_SICHERUNG_KENNWORT=${GESPEICHERT[HS_SICHERUNG_KENNWORT]:-$(zufall)}
   HS_DB_HOST=127.0.0.1 HS_DB_PORT=5432
   [ "$HS_ART" = docker ] && HS_DB_HOST=db
   return 0
@@ -308,6 +313,15 @@ testmail() {
 
 # verwaltung_einrichten BEFEHL...: Pflicht zum zweiten Faktor und erster Administrator
 verwaltung_einrichten() {
+  local HS_SICHERUNG='' HS_SFTP=''
+  leise "$@" sicherung --nur-vorbereiten
+  if [ "$ERSTLAUF" = 1 ] || [ "$NEU" = 1 ] || [ -n "${VORGABE[HS_SICHERUNG]+x}" ]; then
+    frage HS_SICHERUNG "Tägliche verschlüsselte Datensicherung: ja oder nein (später in der Verwaltung änderbar)" ja
+    if [ "$HS_SICHERUNG" = ja ]; then
+      frage HS_SFTP "Zusätzliche Kopie auf einen SFTP-Server, als benutzer@server:port/ordner (leer = keine)" ''
+    fi
+    leise "$@" sicherung_einstellen "$HS_SICHERUNG" "$HS_SFTP"
+  fi
   local HS_FAKTOR_PFLICHT='' HS_ADMIN_EMAIL='' HS_ADMIN_VORNAME='' HS_ADMIN_NACHNAME='' HS_ADMIN_KENNZIFFER=''
   # Später ändern Administratoren die Pflicht in der Anwendung, deshalb nur auf Wunsch überschreiben.
   if [ "$ERSTLAUF" = 1 ] || [ "$NEU" = 1 ] || [ -n "${VORGABE[HS_FAKTOR_PFLICHT]+x}" ]; then
@@ -348,6 +362,9 @@ Richte deinen Reverse-Proxy so ein:
   Kopfzeile:  X-Forwarded-Proto: https
 PROXY
     [ -n "$HS_PROXY_IP" ] || warnung "Port $HS_PORT ist für alle Rechner im Netz offen und nicht verschlüsselt. Beschränke ihn mit HS_PROXY_IP oder einer Firewall auf den Proxy."
+  fi
+  if [ -z "${GESPEICHERT[HS_SICHERUNG_KENNWORT]-}" ]; then
+    printf '\nKennwort der Datensicherung (bitte außerhalb dieses Servers aufbewahren, ohne es ist keine Sicherung lesbar):\n\n  %s\n' "$HS_SICHERUNG_KENNWORT"
   fi
   if [ -n "$ADMIN_LINK" ]; then
     printf '\nÖffne diesen Link und lege das Passwort des Administrators fest.\nEr gilt 24 Stunden und nur einmal:\n\n  %s\n' "$ADMIN_LINK"
@@ -457,7 +474,7 @@ mailserver_pruefen() {
 }
 
 linux_pakete() {
-  local pakete=(python3 python3-venv postgresql postgresql-client ca-certificates)
+  local pakete=(python3 python3-venv postgresql postgresql-client gnupg openssh-client ca-certificates)
   [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ ]] && pakete+=(caddy)
   [ "$HS_MAIL" = eigen ] && pakete+=(postfix opendkim opendkim-tools)
   local fehlend=() paket
@@ -547,6 +564,7 @@ linux_installieren() {
   id hagensicher >/dev/null 2>&1 \
     || leise useradd --system --user-group --home-dir "$ZIEL" --no-create-home --shell /usr/sbin/nologin hagensicher
   install -d -m 0755 "$ZIEL" "$ZIEL/versionen" /etc/hagensicher
+  install -d -m 0700 -o hagensicher -g hagensicher /var/lib/hagensicher /var/lib/hagensicher/sicherungen
 
   meldung "Anwendung vorbereiten"
   local neu bisher='' version
@@ -578,10 +596,11 @@ linux_installieren() {
   linux_mailserver
 
   meldung "Anwendung starten"
-  install -m 0644 installation/hagensicher.service /etc/systemd/system/hagensicher.service
+  install -m 0644 installation/hagensicher{,-taeglich}.service installation/hagensicher-taeglich.timer /etc/systemd/system/
   ln -sfn "$neu" "$ZIEL/aktuell"
   leise systemctl daemon-reload
   leise systemctl enable hagensicher
+  leise systemctl enable --now hagensicher-taeglich.timer
   systemctl restart hagensicher || true
   if ! linux_erreichbar; then
     journalctl -u hagensicher -n 25 --no-pager >&2 || true
@@ -616,8 +635,8 @@ linux_erreichbar() {
 
 linux_deinstallieren() {
   [ "$(id -u)" = 0 ] || fehler "Bitte mit sudo aufrufen."
-  systemctl disable --now hagensicher >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/hagensicher.service /usr/local/bin/hagensicher
+  systemctl disable --now hagensicher hagensicher-taeglich.timer >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/hagensicher{,-taeglich}.service /etc/systemd/system/hagensicher-taeglich.timer /usr/local/bin/hagensicher
   systemctl daemon-reload
   linux_caddy_entfernen
   if [ -f "$MAIL_MARKE" ]; then systemctl disable --now postfix opendkim >/dev/null 2>&1 || true; fi
@@ -626,7 +645,7 @@ linux_deinstallieren() {
     pg -c 'DROP DATABASE IF EXISTS hagensicher'
     pg -c 'DROP ROLE IF EXISTS hagensicher'
     if [ -f "$MAIL_MARKE" ]; then rm -rf /etc/dkim; fi
-    rm -rf /etc/hagensicher /var/backups/hagensicher
+    rm -rf /etc/hagensicher /var/backups/hagensicher /var/lib/hagensicher
     userdel hagensicher 2>/dev/null || true
   fi
   echo "Installierte Systempakete wie PostgreSQL bleiben erhalten."
@@ -650,7 +669,7 @@ if [ "$MIT_DATEN" = 1 ] && [ "$AKTION" != deinstallieren ]; then fehler "--mit-d
 
 # Vorgaben aus der Umgebung merken, bevor die Variablen eigene Werte bekommen.
 declare -A VORGABE=() GESPEICHERT=()
-for name in "${VARIABLEN[@]}" HS_TESTMAIL_AN HS_FAKTOR_PFLICHT \
+for name in "${VARIABLEN[@]}" HS_TESTMAIL_AN HS_FAKTOR_PFLICHT HS_SICHERUNG HS_SFTP \
   HS_ADMIN_EMAIL HS_ADMIN_VORNAME HS_ADMIN_NACHNAME HS_ADMIN_KENNZIFFER; do
   if [ -n "${!name+x}" ]; then VORGABE[$name]=${!name}; unset "$name"; fi
 done

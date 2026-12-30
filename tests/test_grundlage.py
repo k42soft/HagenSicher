@@ -60,3 +60,10 @@ def test_nur_der_proxy_hat_zugriff(client, settings):
     settings.PROXY_NETZE = [ip_network("192.0.2.7"), ip_network("10.0.0.0/24")]
     assert [antwort(ip) for ip in ("192.0.2.7", "10.0.0.8", "127.0.0.1")] == [200] * 3
     assert antwort("203.0.113.9") == 403
+
+
+@pytest.mark.django_db
+def test_browser_darf_nur_eigene_inhalte_laden(client):
+    kopf = client.get("/anmelden/").headers
+    assert "default-src 'none'" in kopf["Content-Security-Policy"]
+    assert kopf["X-Frame-Options"] == "DENY"

@@ -17,3 +17,20 @@ class NurVomProxy:
             if not absender.is_loopback and not any(absender in n for n in settings.PROXY_NETZE):
                 return HttpResponseForbidden("Zugriff nur über den Reverse-Proxy.")
         return self.get_response(request)
+
+
+class InhaltsRichtlinie:
+    """Erlaubt dem Browser nur eigene Inhalte. Skripte braucht die Anwendung nicht."""
+
+    WERT = (
+        "default-src 'none'; style-src 'self'; img-src 'self' data:; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        antwort = self.get_response(request)
+        antwort.headers["Content-Security-Policy"] = self.WERT
+        return antwort

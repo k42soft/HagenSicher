@@ -1,4 +1,5 @@
 from django import forms
+from django.core.exceptions import FieldDoesNotExist
 from django.core.paginator import Paginator
 from django.shortcuts import render
 from django.utils import timezone
@@ -7,6 +8,7 @@ from django.views.decorators.http import require_safe
 from audit.models import Eintrag
 from konten.models import Benutzer
 from konten.rechte import Rolle, nur_fuer
+from verwaltung.models import Einstellungen
 
 
 class Filter(forms.Form):
@@ -40,21 +42,32 @@ class Filter(forms.Form):
 
 
 BEZEICHNUNGEN = {
-    "abfragen_pro_stunde": "Abfragen pro Stunde",
-    "adresse": "Adresse",
     "angezeigt": "Gezeigte Einträge",
     "anzahl": "Treffer",
+    "audit": "Aus dem Audit gelöscht",
     "eintrag": "Eintrag",
     "felder": "Geändert",
     "geburtsdatum": "Geburtsdatum",
     "kennziffer": "Orgakennziffer",
     "konto": "Konto",
     "nachname": "Nachname",
+    "register": "Aus dem Register gelöscht",
     "rolle": "Rolle",
+    "ergebnis": "Ergebnis",
+    "datei": "Datei",
     "seite": "Seite",
     "vorname": "Vorname",
     "weg": "Weg",
 }
+
+
+def bezeichnung(feld):
+    if feld in BEZEICHNUNGEN:
+        return BEZEICHNUNGEN[feld]
+    try:
+        return Einstellungen._meta.get_field(feld).verbose_name
+    except FieldDoesNotExist:
+        return feld.replace("_", " ").capitalize()
 
 
 def lesbar(schluessel, wert, konten):
@@ -70,7 +83,7 @@ def lesbar(schluessel, wert, konten):
         for feld, inhalt in wert.items():
             if isinstance(inhalt, list) and len(inhalt) == 2:
                 inhalt = f"{inhalt[0]} → {inhalt[1]}"
-            yield BEZEICHNUNGEN.get(feld, feld.replace("_", " ").capitalize()), inhalt
+            yield bezeichnung(feld), inhalt
     elif isinstance(wert, list):
         yield BEZEICHNUNGEN.get(schluessel, schluessel), ", ".join(map(str, wert)) or "keine"
     else:

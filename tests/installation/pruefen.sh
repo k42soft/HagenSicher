@@ -58,14 +58,35 @@ installiere HS_ART="$art" HS_HOSTNAME=$name HS_ZERTIFIKAT=eigen \
   HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem" \
   HS_MAIL=extern HS_MAIL_ABSENDER=register@example.com HS_MAIL_HOST="$mailhost" HS_MAIL_PORT=2525 \
   HS_MAIL_TLS=ohne HS_MAIL_USER=nutzer HS_MAIL_PASSWORD="$passwort" HS_TESTMAIL_AN=ziel@example.com \
-  HS_FAKTOR_PFLICHT=admin_auditor HS_ADMIN_EMAIL=chef@example.com HS_ADMIN_VORNAME="Zoë Maria" \
+  HS_FAKTOR_PFLICHT=admin_auditor HS_SICHERUNG=ja HS_ADMIN_EMAIL=chef@example.com HS_ADMIN_VORNAME="Zoë Maria" \
   HS_ADMIN_NACHNAME="O'Neill" HS_ADMIN_KENNZIFFER=A-1 | tee "$arbeit/ausgabe"
 pruefe "HTTPS antwortet" https_ok
 pruefe "Testnachricht ist angekommen" grep -q '^To: ziel@example.com' "$arbeit/post"
 pruefe "Konfiguration ist nur für den Besitzer lesbar" test "$(stat -c %a "$konfig")" = 600
 anmelden "$(grep -o "https://$name/passwort-setzen/[^ ]*" "$arbeit/ausgabe")"
 pruefe "Administrator muss den zweiten Faktor einrichten" grep -q 'Zweiten Faktor einrichten' "$arbeit/seite"
-sql "CREATE TABLE pruefmarke (wert int); INSERT INTO pruefmarke VALUES (42)"
+sql "CREATE TABLE pruefmarke (wert int); INSERT INTO pruefmarke VALUES (42); ALTER TABLE pruefmarke OWNER TO hagensicher"
+
+schritt "Tägliche Aufgaben und Wiederherstellung"
+if [ "$art" = linux ]; then
+  pruefe "Zeitplan ist aktiv" systemctl is-active --quiet hagensicher-taeglich.timer
+else
+  pruefe "Zeitplan läuft" test "$(docker compose ps -q --status running zeitplan | wc -l)" = 1
+fi
+befehl taeglich
+pruefe "Löschlauf und Sicherung sind gelaufen" test "$(sql "SELECT count(*) FROM verwaltung_zustand WHERE in_ordnung AND bereich IN ('loeschlauf','sicherung')")" = 2
+befehl sicherung_einstellen ja niemand@127.0.0.1:1
+if befehl taeglich >/dev/null 2>&1; then exit 1; fi
+pruefe "Störung geht per E-Mail an den Administrator" grep -q '^To: chef@example.com' "$arbeit/post"
+sql "UPDATE verwaltung_einstellungen SET sftp_host = '', sftp_benutzer = ''"
+datei=$(befehl sicherung | tr -d '\r' | tail -n1)
+sql "UPDATE pruefmarke SET wert = 7; CREATE TABLE spaeter (a int)"
+if befehl wiederherstellen --ja --anderes-kennwort "$datei" <<<falsch >/dev/null 2>&1; then exit 1; fi
+pruefe "Falsches Kennwort verändert nichts" test "$(sql 'SELECT wert FROM pruefmarke')" = 7
+befehl wiederherstellen --ja "$datei"
+pruefe "Stand der Sicherung ist wiederhergestellt" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
+pruefe "Spätere Tabellen sind entfernt" test -z "$(sql "SELECT to_regclass('spaeter')")"
+pruefe "Anwendung läuft nach der Wiederherstellung" https_ok
 
 schritt "Erneuter Aufruf ohne Angaben ändert nichts"
 sha256sum "$konfig" > "$arbeit/summe"
@@ -123,6 +144,22 @@ if https_ok 2>/dev/null; then echo "Anwendung läuft noch"; exit 1; fi
 installiere
 pruefe "HTTPS antwortet wieder" https_ok
 pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
+
+schritt "Wiederherstellung auf einem leeren System"
+datei=$(befehl sicherung | tr -d '\r' | tail -n1)
+kennwort=$(sed -n "s/^HS_SICHERUNG_KENNWORT='\?\([^']*\)'\?$/\1/p" "$konfig")
+if [ "$art" = linux ]; then cp "$datei" "$arbeit/alt.gpg"; else docker compose cp "web:$datei" "$arbeit/alt.gpg"; fi
+./install.sh --deinstallieren --mit-daten --ja </dev/null
+installiere HS_ART="$art" HS_HOSTNAME=localhost HS_MAIL=extern HS_MAIL_HOST="$mailhost" HS_MAIL_TLS=ohne HS_MAIL_ABSENDER=a@example.com
+ziel=/var/lib/hagensicher/sicherungen/alt.gpg
+if [ "$art" = linux ]; then
+  install -o hagensicher -m 600 "$arbeit/alt.gpg" $ziel
+else
+  docker compose cp "$arbeit/alt.gpg" web:$ziel
+  docker compose exec -T -u root web chown app $ziel
+fi
+befehl wiederherstellen --ja --anderes-kennwort $ziel <<<"$kennwort"
+pruefe "Daten vom alten Server sind da" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
 
 schritt "Deinstallieren mit Daten"
 ./install.sh --deinstallieren --mit-daten --ja </dev/null

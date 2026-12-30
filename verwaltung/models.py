@@ -1,4 +1,4 @@
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
 
@@ -45,6 +45,32 @@ class Einstellungen(models.Model):
         choices=FaktorPflicht,
         default=FaktorPflicht.KEINE,
     )
+    sicherung_aktiv = models.BooleanField("Tägliche Datensicherung", default=False)
+    # Die Muster lassen nichts durch, was sftp als Option oder Befehl verstehen könnte.
+    sftp_host = models.CharField(
+        "SFTP-Server",
+        max_length=253,
+        blank=True,
+        validators=[RegexValidator(r"^[A-Za-z0-9][A-Za-z0-9.-]*\Z", "Bitte nur den Servernamen.")],
+    )
+    sftp_port = models.PositiveIntegerField("SFTP-Port", default=22, validators=grenzen(1, 65535))
+    sftp_benutzer = models.CharField(
+        "SFTP-Benutzer",
+        max_length=64,
+        blank=True,
+        validators=[RegexValidator(r"^[A-Za-z0-9_][A-Za-z0-9._-]*\Z", "Ungültiger Benutzername.")],
+    )
+    sftp_ordner = models.CharField(
+        "Ordner auf dem SFTP-Server",
+        max_length=200,
+        default=".",
+        validators=[
+            RegexValidator(
+                r"^[A-Za-z0-9._/][A-Za-z0-9._/-]*\Z",
+                "Bitte nur Buchstaben, Ziffern, Punkt, Schrägstrich, Binde- und Unterstrich.",
+            )
+        ],
+    )
 
     class Meta:
         constraints = [
@@ -57,3 +83,31 @@ class Einstellungen(models.Model):
     @classmethod
     def laden(cls):
         return cls.objects.get_or_create(id=1)[0]
+
+
+class Zustand(models.Model):
+    """Letzter Stand einer Aufgabe im Betrieb, für die Übersicht der Administratoren."""
+
+    class Bereich(models.TextChoices):
+        LOESCHLAUF = "loeschlauf", "Löschlauf"
+        SICHERUNG = "sicherung", "Datensicherung"
+        EMAIL = "email", "E-Mail-Versand"
+        ZERTIFIKAT = "zertifikat", "HTTPS-Zertifikat"
+
+    bereich = models.CharField(max_length=20, choices=Bereich, primary_key=True)
+    # Leer bedeutet: ließ sich von hier aus nicht prüfen.
+    in_ordnung = models.BooleanField(null=True)
+    text = models.CharField(max_length=300)
+    zeitpunkt = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["bereich"]
+
+    def __str__(self):
+        return self.get_bereich_display()
+
+    @classmethod
+    def melden(cls, bereich, in_ordnung, text):
+        cls.objects.update_or_create(
+            bereich=bereich, defaults={"in_ordnung": in_ordnung, "text": text[:300]}
+        )

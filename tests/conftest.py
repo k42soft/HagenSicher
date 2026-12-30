@@ -2,6 +2,7 @@ import itertools
 
 import pytest
 
+from konten import nachrichten
 from konten.models import Benutzer
 
 PASSWORT = "Regenschirm-Wolke-42"  # noqa: S105
@@ -22,6 +23,8 @@ def testumgebung(settings, monkeypatch):
             self.start = lambda: target(*args)
 
     monkeypatch.setattr("konten.nachrichten.threading.Thread", Sofort)
+    # Der Ersatz läuft in der Datenbankverbindung des Tests, die offen bleiben muss.
+    monkeypatch.setattr("konten.nachrichten._im_hintergrund", nachrichten._senden)
 
 
 @pytest.fixture

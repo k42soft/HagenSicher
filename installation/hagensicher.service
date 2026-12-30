@@ -8,7 +8,7 @@ User=hagensicher
 Group=hagensicher
 EnvironmentFile=/etc/hagensicher/hagensicher.env
 WorkingDirectory=/opt/hagensicher/aktuell
-ExecStart=/opt/hagensicher/aktuell/.venv/bin/gunicorn hagensicher.wsgi --bind ${HS_BIND}:${HS_PORT} --workers 3 --worker-tmp-dir /dev/shm
+ExecStart=/opt/hagensicher/aktuell/.venv/bin/gunicorn hagensicher.wsgi --bind ${HS_BIND}:${HS_PORT} --workers 3 --worker-tmp-dir /dev/shm --no-control-socket
 Restart=on-failure
 RestartSec=3
 

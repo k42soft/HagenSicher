@@ -4,11 +4,13 @@ import threading
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
-from django.db import transaction
+from django.db import connection, transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+
+from verwaltung.models import Zustand
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +30,28 @@ def passwort_link(benutzer):
 def _senden(betreff, text, an):
     try:
         send_mail(betreff, text, None, [an])
-    except Exception:
+    except Exception as fehler:
         logger.exception("Eine E-Mail konnte nicht versendet werden")
+        Zustand.melden(
+            Zustand.Bereich.EMAIL, False, f"Versand gescheitert: {type(fehler).__name__}"
+        )
+    else:
+        Zustand.melden(Zustand.Bereich.EMAIL, True, "Die letzte Nachricht ging an den Mailserver.")
+
+
+def _im_hintergrund(*args):
+    try:
+        _senden(*args)
+    finally:
+        connection.close()
+
+
+def _text(vorlage, werte):
+    return render_to_string(f"konten/mail/{vorlage}.txt", {**werte, "basis": settings.BASIS_URL})
+
+
+def sofort_senden(vorlage, betreff, an, **werte):
+    _senden(betreff, _text(vorlage, werte), an)
 
 
 def senden(vorlage, betreff, an, **werte):
@@ -37,9 +59,9 @@ def senden(vorlage, betreff, an, **werte):
 
     So lässt sich an der Antwortzeit nicht ablesen, ob es ein Konto gibt.
     """
-    text = render_to_string(f"konten/mail/{vorlage}.txt", {**werte, "basis": settings.BASIS_URL})
+    text = _text(vorlage, werte)
     transaction.on_commit(
-        lambda: threading.Thread(target=_senden, args=(betreff, text, an)).start()
+        lambda: threading.Thread(target=_im_hintergrund, args=(betreff, text, an)).start()
     )
 
 

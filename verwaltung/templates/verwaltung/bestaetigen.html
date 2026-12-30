@@ -1,0 +1,14 @@
+{% extends "basis.html" %}
+{% block titel %}Frist verkürzen{% endblock %}
+{% block inhalt %}
+<h1>Speicherfrist wirklich verkürzen?</h1>
+<p>Mit den neuen Fristen sind schon abgelaufen:</p>
+<ul>
+<li><strong>{{ betroffen.register }}</strong> Einträge im Personenregister</li>
+<li><strong>{{ betroffen.audit }}</strong> Einträge im Audit</li>
+</ul>
+<p>Abfragen zeigen abgelaufene Personen sofort nicht mehr. Der nächste Löschlauf in der Nacht löscht alle diese Einträge endgültig.</p>
+<form method="post">{% csrf_token %}
+{% for feld in formular %}{{ feld.as_hidden }}{% endfor %}
+<button class="gefahr" name="bestaetigt" value="1">Frist verkürzen</button> <a href="{% url 'einstellungen' %}">Abbrechen</a></form>
+{% endblock %}

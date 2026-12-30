@@ -1,5 +1,21 @@
 name: hagensicher
 
+x-umgebung: &umgebung
+  HS_SECRET_KEY: ${HS_SECRET_KEY:?Bitte zuerst ./install.sh ausführen}
+  HS_DB_PASSWORD: ${HS_DB_PASSWORD}
+  HS_DB_HOST: db
+  HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
+  HS_HTTPS: ${HS_HTTPS:-0}
+  HS_PORT: ${HS_PORT:-8000}
+  HS_PROXY_IP: ${HS_PROXY_IP:-}
+  HS_SICHERUNG_KENNWORT: ${HS_SICHERUNG_KENNWORT:-}
+  HS_MAIL_HOST: ${HS_MAIL_HOST:-mail}
+  HS_MAIL_PORT: ${HS_MAIL_PORT:-25}
+  HS_MAIL_USER: ${HS_MAIL_USER:-}
+  HS_MAIL_PASSWORD: ${HS_MAIL_PASSWORD:-}
+  HS_MAIL_TLS: ${HS_MAIL_TLS:-ohne}
+  HS_MAIL_ABSENDER: ${HS_MAIL_ABSENDER:-}
+
 services:
   db:
     image: postgres:17-alpine
@@ -19,21 +35,12 @@ services:
 
   web:
     build: .
+    image: hagensicher-web
     restart: unless-stopped
-    environment:
-      HS_SECRET_KEY: ${HS_SECRET_KEY:?Bitte zuerst ./install.sh ausführen}
-      HS_DB_PASSWORD: ${HS_DB_PASSWORD}
-      HS_DB_HOST: db
-      HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
-      HS_HTTPS: ${HS_HTTPS:-0}
-      HS_PORT: ${HS_PORT:-8000}
-      HS_PROXY_IP: ${HS_PROXY_IP:-}
-      HS_MAIL_HOST: ${HS_MAIL_HOST:-mail}
-      HS_MAIL_PORT: ${HS_MAIL_PORT:-25}
-      HS_MAIL_USER: ${HS_MAIL_USER:-}
-      HS_MAIL_PASSWORD: ${HS_MAIL_PASSWORD:-}
-      HS_MAIL_TLS: ${HS_MAIL_TLS:-ohne}
-      HS_MAIL_ABSENDER: ${HS_MAIL_ABSENDER:-}
+    environment: *umgebung
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - sicherungen:/var/lib/hagensicher
     depends_on:
       db:
         condition: service_healthy
@@ -45,6 +52,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  # Führt nachts Löschlauf und Datensicherung aus.
+  zeitplan:
+    image: hagensicher-web
+    command: ["python", "manage.py", "zeitplan"]
+    restart: unless-stopped
+    environment: *umgebung
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - sicherungen:/var/lib/hagensicher
+    depends_on:
+      web:
+        condition: service_healthy
 
   # Läuft nur bei HS_ZERTIFIKAT=auto oder eigen (siehe COMPOSE_PROFILES in .env).
   caddy:
@@ -78,6 +98,7 @@ services:
 
 volumes:
   datenbank:
+  sicherungen:
   caddy:
   mail_warteschlange:
   mail_schluessel:
