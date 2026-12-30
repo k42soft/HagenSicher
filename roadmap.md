@@ -22,7 +22,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet 
 | E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | **entschieden:** wie empfohlen |
 | E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | **entschieden:** wie empfohlen |
 | E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** wie empfohlen |
-| E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | offen |
+| E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld |
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | offen |
 | E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | offen |
 
@@ -56,7 +56,7 @@ Jedes Konto hat genau eine Rolle. So kann niemand Abfragen stellen und zugleich 
 | Personen erfassen | ja | nein | nein |
 | Register abfragen | ja | nein | nein |
 | Audit der Abfragen einsehen | nein | ja | nein |
-| Benutzer und Organisationen verwalten | nein | nein | ja |
+| Benutzer anlegen und verwalten | nein | nein | ja |
 | Einstellungen ändern | nein | nein | ja |
 
 Die Rechte werden bei jeder Anfrage auf dem Server geprüft, nicht nur durch ausgeblendete Menüpunkte.
@@ -69,7 +69,6 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 |---|---|
 | Person | Vorname, Nachname, Geburtsdatum, Erfassungsgrund (Freitext, Pflichtfeld), Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer zum Zeitpunkt der Erfassung |
 | Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld), Rolle, aktiv oder gesperrt, zweiter Faktor (falls eingerichtet) |
-| Organisation | Orgakennziffer, Name (E13) |
 | Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Abfragegrund (E14), Anzahl der Treffer und angezeigte Einträge |
 | Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), Pflicht zum zweiten Faktor, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
 
@@ -88,6 +87,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Keine Verlängerung:** Läuft die Frist eines Eintrags ab, wird er gelöscht. Wer ihn weiter braucht, erfasst die Person neu.
 - **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Organisationen den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
 - **Zweiter Faktor:** Jeder kann freiwillig eine Authenticator-App einrichten. Das Installationsskript fragt, für wen sie Pflicht ist: niemanden (Standard), Administratoren und Auditoren oder alle. Administratoren können das später in der Verwaltung ändern, die Änderung wird protokolliert.
+- **Orgakennziffer:** Administratoren tragen sie bei jedem Benutzer als Text ein. Leerzeichen am Rand werden entfernt. Weil Berichtigen und Löschen von ihr abhängen, zeigt das Formular, wie viele Benutzer dieselbe Kennziffer haben. So fallen Tippfehler auf.
 - **Passwort zurücksetzen:** Nur per E-Mail. Für Notfälle gibt es einen Befehl direkt auf dem Server. Ändert ein Administrator die E-Mail-Adresse eines Kontos, wird die alte Adresse benachrichtigt und die Änderung protokolliert, damit niemand unbemerkt ein Konto übernimmt.
 - **Keine Selbstregistrierung:** Neue Konten legt nur ein Administrator an. Die Person setzt ihr Passwort über einen Link per E-Mail.
 - **Sprache:** Die Oberfläche ist deutsch und auch auf dem Smartphone nutzbar.
@@ -118,7 +118,6 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 - Anmeldung mit E-Mail und Passwort, Mindestlänge und Abgleich mit bekannten unsicheren Passwörtern
 - Passwort per E-Mail zurücksetzen (E11), Sperre nach mehreren Fehlversuchen, automatische Abmeldung
-- Verwaltung der Organisationen (E13)
 - Benutzerverwaltung mit Vorname, Nachname, Orgakennziffer und Rolle
 - Freiwilliger zweiter Faktor per Authenticator-App mit Wiederherstellungscodes, Zurücksetzen durch Administratoren
 - Installationsskript legt den ersten Administrator an und stellt die Pflicht zum zweiten Faktor ein
