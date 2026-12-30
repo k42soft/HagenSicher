@@ -118,3 +118,5 @@ main > .filter { max-width: none; display: grid; grid-template-columns: repeat(a
   .stapel td > * { grid-column: 2; }
   .stapel br { display: none; }
 }
+
+.gestoert { color: var(--rot); }

@@ -4,6 +4,7 @@ from audit import views as audit
 from hagensicher.views import zustand
 from konten import views as konten
 from register import views as register
+from verwaltung import views as verwaltung
 
 urlpatterns = [
     path("zustand/", zustand, name="zustand"),
@@ -33,6 +34,7 @@ urlpatterns = [
     path("erfassen/", register.erfassen, name="erfassen"),
     path("eintrag/<int:pk>/aendern/", register.aendern, name="eintrag_aendern"),
     path("eintrag/<int:pk>/loeschen/", register.loeschen, name="eintrag_loeschen"),
+    path("einstellungen/", verwaltung.einstellungen, name="einstellungen"),
     path("audit/", audit.liste, name="audit"),
 ]
 

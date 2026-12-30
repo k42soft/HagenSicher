@@ -168,17 +168,17 @@
         {
           "nr": "4.1",
           "titel": "Einstellungen in der Datenbank mit Standardwerten und Seite für Administratoren",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "4.2",
           "titel": "Täglicher Löschlauf für Register und Audit in beiden Installationsarten",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "4.3",
           "titel": "Warnung mit Anzahl betroffener Einträge vor dem Verkürzen einer Frist",
-          "stand": "offen"
+          "stand": "fertig"
         }
       ]
     },
@@ -189,22 +189,22 @@
         {
           "nr": "5.1",
           "titel": "Verschlüsselte tägliche Datensicherung mit freiwilligem SFTP-Ziel, im Skript und in der Verwaltung einstellbar",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "5.2",
           "titel": "Sicherheitsprüfung der ganzen Anwendung und Beheben der Funde",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "5.3",
           "titel": "Überwachung: Löschlauf, Sicherung, E-Mail-Versand und Zertifikat",
-          "stand": "offen"
+          "stand": "fertig"
         },
         {
           "nr": "5.4",
           "titel": "Betriebsanleitung und je eine Kurzanleitung für die drei Rollen",
-          "stand": "offen"
+          "stand": "fertig"
         }
       ]
     }

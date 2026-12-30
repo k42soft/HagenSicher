@@ -41,7 +41,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    "hagensicher.proxy.NurVomProxy",
+    "hagensicher.schutz.NurVomProxy",
+    "hagensicher.schutz.InhaltsRichtlinie",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -120,6 +121,7 @@ HTTPS = schalter("HS_HTTPS")
 SESSION_COOKIE_SECURE = HTTPS
 CSRF_COOKIE_SECURE = HTTPS
 if HTTPS:
+    SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     CSRF_TRUSTED_ORIGINS = [f"https://{HOSTNAME}"]
 
@@ -135,6 +137,10 @@ EMAIL_USE_TLS = os.environ.get("HS_MAIL_TLS") == "starttls"
 EMAIL_USE_SSL = os.environ.get("HS_MAIL_TLS") == "tls"
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = os.environ.get("HS_MAIL_ABSENDER") or "hagensicher@localhost"
+
+# Das Kennwort steht nur in der Konfiguration auf dem Server, nie in der Verwaltung.
+SICHERUNG_ORDNER = os.environ.get("HS_SICHERUNG_ORDNER") or "/var/lib/hagensicher/sicherungen"
+SICHERUNG_KENNWORT = os.environ.get("HS_SICHERUNG_KENNWORT", "")
 
 # Grundlage aller Links in E-Mails
 BASIS_URL = (

@@ -1,3 +1,3 @@
 {% if user.rolle == "benutzer" %}<a href="{% url 'abfrage' %}">Abfrage</a><a href="{% url 'erfassen' %}">Erfassen</a>
 {% elif user.rolle == "auditor" %}<a href="{% url 'audit' %}">Audit</a>
-{% else %}<a href="{% url 'benutzer_liste' %}">Benutzer</a>{% endif %}
+{% else %}<a href="{% url 'benutzer_liste' %}">Benutzer</a><a href="{% url 'einstellungen' %}">Einstellungen</a>{% endif %}

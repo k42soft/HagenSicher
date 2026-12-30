@@ -35,6 +35,7 @@ RECHTE = {
     "erfassen": {"benutzer"},
     "eintrag_aendern": {"benutzer"},
     "eintrag_loeschen": {"benutzer"},
+    "einstellungen": {"admin"},
     "audit": {"auditor"},
 }
 OEFFENTLICH = {"zustand", "anmelden", "anmelden_code", "passwort_vergessen", "passwort_setzen"}
