@@ -23,7 +23,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet 
 | E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | **entschieden:** wie empfohlen |
 | E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** wie empfohlen |
 | E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | **entschieden:** freies Textfeld |
-| E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | offen |
+| E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | **entschieden:** wie empfohlen |
 | E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | offen |
 
 ## Installation
@@ -69,7 +69,7 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 |---|---|
 | Person | Vorname, Nachname, Geburtsdatum, Erfassungsgrund (Freitext, Pflichtfeld), Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer zum Zeitpunkt der Erfassung |
 | Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld), Rolle, aktiv oder gesperrt, zweiter Faktor (falls eingerichtet) |
-| Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Abfragegrund (E14), Anzahl der Treffer und angezeigte Einträge |
+| Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Abfragegrund (Freitext, Pflichtfeld), Anzahl der Treffer und angezeigte Einträge |
 | Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), Pflicht zum zweiten Faktor, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
 
 ## Festgelegte Annahmen
@@ -134,7 +134,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 3: Abfrage und Audit
 
-- Suche nach Schreibvarianten, genaue Übereinstimmungen zuerst, mit Abfragegrund (E14) und Limit pro Benutzer
+- Suche nach Schreibvarianten, genaue Übereinstimmungen zuerst, mit Abfragegrund als Pflichtfeld und Limit pro Benutzer
 - Trefferanzeige mit Vorname, Nachname, Geburtsdatum, Erfassungsdatum, Erfassungsgrund und Orgakennziffer
 - Abgleich der Suchgenauigkeit mit einer Liste erfundener Namen und typischer Schreibvarianten
 - Audit-Eintrag für jede Abfrage, auch ohne Treffer, mit den angezeigten Einträgen
