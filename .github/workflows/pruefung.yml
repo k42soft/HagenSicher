@@ -1,0 +1,55 @@
+name: Prüfung
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hagensicher
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U hagensicher"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      HS_SECRET_KEY: nur-fuer-tests
+      HS_DB_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run pytest
+
+  installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Installieren
+        run: ./install.sh < /dev/null
+      - name: Erreichbarkeit prüfen
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8000/zustand/
+          curl --fail --silent --show-error http://127.0.0.1:8000/ | grep Personenregister
+      - name: Erneut ausführen, Einstellungen müssen erhalten bleiben
+        run: |
+          sha256sum .env > /tmp/vorher
+          ./install.sh < /dev/null
+          sha256sum --check /tmp/vorher
+      - name: Protokolle bei Fehlern
+        if: failure()
+        run: docker compose logs

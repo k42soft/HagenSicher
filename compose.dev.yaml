@@ -1,0 +1,8 @@
+# Entwicklung: Quelltext aus dem Arbeitsordner, automatischer Neustart bei Änderungen.
+services:
+  web:
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      HS_DEBUG: "1"
+    volumes:
+      - ./hagensicher:/app/hagensicher:ro

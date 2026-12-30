@@ -68,6 +68,8 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 
 ### Phase 0: Grundlage
 
+**Status:** umgesetzt am 30.12.2026
+
 - Projektgerüst mit Django (aktuelle LTS-Version), PostgreSQL und lokale Entwicklungsumgebung mit Containern
 - Erste Fassung des Installationsskripts, das die Anwendung einrichtet und startet
 - Automatische Tests und Codeprüfung bei jedem Pull Request
