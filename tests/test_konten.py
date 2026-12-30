@@ -174,7 +174,7 @@ def test_link_laeuft_ab(client, konto, django_capture_on_commit_callbacks):
         assert neues_passwort(client, link_aus(mail.outbox[0]))[0].status_code == 410
 
 
-@pytest.mark.parametrize("schlecht", ["zu-kurz", "123456789012345", "password1234", "Mustermensch1"])
+@pytest.mark.parametrize("schlecht", ["zu-kurz", "1234567890123", "password1234", "Mustermensch1"])
 def test_schwache_passwoerter(als, schlecht):
     c = als()
     c.benutzer.nachname = "Mustermensch"
