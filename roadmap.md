@@ -4,6 +4,8 @@ Stand: 30.12.2026
 
 HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen und gezielt abfragen. Niemand kann das Register durchblättern, und jede Abfrage wird protokolliert.
 
+Die einzelnen Arbeitsschritte stehen im [Umsetzungsplan](umsetzungsplan.md).
+
 ## Entscheidungen
 
 Alle sechzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
