@@ -20,7 +20,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet 
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | **entschieden:** wie empfohlen |
 | E9 | Wie wird der Erfassungsgrund eingegeben? | Auswahlliste, von Administratoren gepflegt | Freitext; Auswahlliste plus Bemerkung | Phase 2 | **entschieden:** Freitext |
 | E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | **entschieden:** wie empfohlen |
-| E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | offen |
+| E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | **entschieden:** wie empfohlen |
 | E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | offen |
 | E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | offen |
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | offen |
@@ -88,6 +88,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Keine Verlängerung:** Läuft die Frist eines Eintrags ab, wird er gelöscht. Wer ihn weiter braucht, erfasst die Person neu.
 - **Erfassungsgrund:** Das Textfeld ist auf 500 Zeichen begrenzt. Ein Hinweis am Feld erinnert daran, dass alle Organisationen den Text sehen und keine sensiblen Angaben hineingehören. Der Text ist nicht durchsuchbar.
 - **Zweiter Faktor:** Jeder kann freiwillig eine Authenticator-App einrichten. Das Installationsskript fragt, für wen sie Pflicht ist: niemanden (Standard), Administratoren und Auditoren oder alle. Administratoren können das später in der Verwaltung ändern, die Änderung wird protokolliert.
+- **Passwort zurücksetzen:** Nur per E-Mail. Für Notfälle gibt es einen Befehl direkt auf dem Server. Ändert ein Administrator die E-Mail-Adresse eines Kontos, wird die alte Adresse benachrichtigt und die Änderung protokolliert, damit niemand unbemerkt ein Konto übernimmt.
 - **Keine Selbstregistrierung:** Neue Konten legt nur ein Administrator an. Die Person setzt ihr Passwort über einen Link per E-Mail.
 - **Sprache:** Die Oberfläche ist deutsch und auch auf dem Smartphone nutzbar.
 
