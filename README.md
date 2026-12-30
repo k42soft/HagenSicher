@@ -1,6 +1,6 @@
 # HagenSicher
 
-Personenregister, in dem berechtigte Benutzer Personen erfassen und gezielt abfragen. Jede Abfrage wird protokolliert. Umfang und Stand stehen in der [Roadmap](roadmap.md).
+Personenregister, in dem berechtigte Benutzer Personen erfassen und gezielt abfragen. Jede Abfrage wird protokolliert. Umfang und Stand stehen in der [Roadmap](roadmap.md), die Arbeitsschritte im [Umsetzungsplan](umsetzungsplan.md).
 
 **Stand:** Phase 0. Anmeldung und Register gibt es noch nicht. Bitte keine echten Personendaten verwenden.
 
