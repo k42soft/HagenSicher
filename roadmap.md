@@ -16,7 +16,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei offenen Punkten rechnet der 
 | E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1 | **entschieden:** wie empfohlen |
 | E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | **entschieden:** keiner, nur E-Mail und Passwort |
 | E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | **entschieden:** wie empfohlen |
-| E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | offen |
+| E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | **entschieden:** wie empfohlen |
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | offen |
 
 Wo die Anwendung betrieben wird, muss erst vor Phase 5 feststehen. Sie wird als Container ausgeliefert und läuft damit auf einem eigenen Server oder bei einem Cloud-Anbieter.
@@ -44,7 +44,7 @@ Ein Administrator kann seine eigene Rolle nicht ändern. Er könnte sich aber ei
 | Person | Vorname, Nachname, Geburtsdatum, Erfassungszeitpunkt, erfassender Benutzer, Orgakennziffer zum Zeitpunkt der Erfassung |
 | Benutzer | Vorname, Nachname, E-Mail, Passwort (nur als Hash), Orgakennziffer (Pflichtfeld), Rolle, aktiv oder gesperrt |
 | Audit | Zeitpunkt, Benutzer, Orgakennziffer, Art der Aktion, Suchangaben, Anzahl der Treffer und angezeigte Einträge |
-| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist, höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
+| Einstellungen | Speicherfrist des Registers (Standard 1 Jahr), Audit-Frist (Standard 1 Jahr), höchste Trefferzahl, Abfragelimit, Passwort- und Sitzungsregeln |
 
 ## Festgelegte Annahmen
 
