@@ -6,7 +6,7 @@ HagenSicher ist eine Webanwendung, in der berechtigte Benutzer Personen erfassen
 
 ## Entscheidungen
 
-E1 bis E9 sind entschieden (30.12.2026) und im Plan eingearbeitet. Bei E10 bis E15 rechnet der Plan mit der Empfehlung.
+Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet der Plan mit der Empfehlung.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
@@ -19,7 +19,7 @@ E1 bis E9 sind entschieden (30.12.2026) und im Plan eingearbeitet. Bei E10 bis E
 | E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | **entschieden:** wie empfohlen |
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | **entschieden:** wie empfohlen |
 | E9 | Wie wird der Erfassungsgrund eingegeben? | Auswahlliste, von Administratoren gepflegt | Freitext; Auswahlliste plus Bemerkung | Phase 2 | **entschieden:** Freitext |
-| E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | offen |
+| E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | **entschieden:** wie empfohlen |
 | E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | offen |
 | E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | offen |
 | E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | offen |
@@ -32,7 +32,7 @@ Ein einziges Skript, `install.sh`, richtet alles ein. Es fragt die nötigen Anga
 
 | Schritt | Möglichkeiten |
 |---|---|
-| Art der Installation | mit Docker oder direkt auf Linux (E10) |
+| Art der Installation | mit Docker oder direkt auf Debian oder Ubuntu |
 | Abhängigkeiten | Das Skript prüft das System und installiert Fehlendes nach Rückfrage: Docker oder Python, PostgreSQL und Webserver |
 | Erreichbarkeit | Hostname mit automatischem Zertifikat (Let's Encrypt), eigenes Zertifikat oder ein vorhandener Proxy |
 | E-Mail | externer Mailserver oder ein eigener, den das Skript mit einrichtet |
