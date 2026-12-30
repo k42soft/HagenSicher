@@ -15,7 +15,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei offenen Punkten rechnet der 
 | E3 | Wessen Einträge findet eine Abfrage? | Einträge aller Organisationen | nur die eigene Orgakennziffer | Phase 3 | **entschieden:** wie empfohlen |
 | E4 | Wer darf erfassen, wer abfragen? | jeder Benutzer beides | Rechte je Benutzer einzeln | Phase 1 | **entschieden:** wie empfohlen |
 | E5 | Zweiter Faktor bei der Anmeldung? | Pflicht für Administratoren und Auditoren | keiner; Pflicht für alle | Phase 1 | **entschieden:** keiner, nur E-Mail und Passwort |
-| E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | offen |
+| E6 | Für welche Einträge gilt eine geänderte Speicherfrist? | für alle, gerechnet ab Erfassung | nur für neue Einträge | Phase 4 | **entschieden:** wie empfohlen |
 | E7 | Wie lange bleiben Audit-Einträge gespeichert? | eigene Frist, Standard 1 Jahr | wie das Register; unbegrenzt | Phase 4 | offen |
 | E8 | Welche Technik? | Django und PostgreSQL | Next.js und PostgreSQL; Laravel und MariaDB | Phase 0 | offen |
 
