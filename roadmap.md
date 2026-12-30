@@ -21,7 +21,7 @@ Entschiedene Punkte sind im Plan eingearbeitet. Bei den offenen Punkten rechnet 
 | E9 | Wie wird der Erfassungsgrund eingegeben? | Auswahlliste, von Administratoren gepflegt | Freitext; Auswahlliste plus Bemerkung | Phase 2 | **entschieden:** Freitext |
 | E10 | Welche Systeme unterstützt die direkte Installation? | Debian und Ubuntu | zusätzlich Red Hat, Rocky und Alma | Phase 1a | **entschieden:** wie empfohlen |
 | E11 | Dürfen Administratoren Passwörter ohne E-Mail zurücksetzen? | nein, nur per E-Mail | ja, mit einmaligem Link | Phase 1b | **entschieden:** wie empfohlen |
-| E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | offen |
+| E12 | Richtet das Skript eine Datensicherung ein? | täglich lokal, dazu freiwillig ein externes Ziel | nur lokal; keine | Phase 5 | **entschieden:** wie empfohlen |
 | E13 | Wie wird die Orgakennziffer gepflegt? | Liste der Organisationen | freies Textfeld | Phase 1b | offen |
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | offen |
 | E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | offen |
@@ -37,7 +37,7 @@ Ein einziges Skript, `install.sh`, richtet alles ein. Es fragt die nötigen Anga
 | Erreichbarkeit | Hostname mit automatischem Zertifikat (Let's Encrypt), eigenes Zertifikat oder ein vorhandener Proxy |
 | E-Mail | externer Mailserver oder ein eigener, den das Skript mit einrichtet |
 | Anmeldung | erster Administrator, Pflicht zum zweiten Faktor |
-| Datensicherung | gemäß E12 |
+| Datensicherung | täglich verschlüsselt auf dem Server, 14 Tage aufbewahrt, dazu freiwillig eine Kopie auf ein SFTP-Ziel |
 
 **Eigener Mailserver:** Er verschickt nur E-Mails der Anwendung, empfängt nichts und nimmt keine Aufträge von außen an. Das Skript zeigt die nötigen DNS-Einträge (SPF, DKIM, DMARC) an, die der Betreiber selbst setzen muss. Viele Anbieter sperren den ausgehenden Port 25, und ohne passenden Reverse-DNS-Eintrag landen E-Mails oft im Spam. Das Skript prüft beides und warnt.
 
