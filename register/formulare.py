@@ -73,6 +73,8 @@ class AbfrageFormular(forms.Form):
     nachname = name("Nachname")
     vorname = name("Vorname", required=False)
     geburtsdatum = Datumsfeld(label="Geburtsdatum", required=False)
+    # Die Beschriftung sagt, was clean() verlangt.
+    vorname.zusatz = geburtsdatum.zusatz = "Vorname oder Geburtsdatum ist nötig"
     grund = freitext("Grund der Abfrage", "Auditoren sehen diesen Text zusammen mit der Abfrage.")
 
     def clean(self):

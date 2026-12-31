@@ -310,3 +310,9 @@ def test_auditor_sieht_abfragen(als, person):
 @pytest.mark.parametrize("rolle", ["benutzer", "admin"])
 def test_audit_nur_fuer_auditoren(als, rolle):
     assert als(rolle).get("/audit/").status_code == 403
+
+
+def test_abfrage_nennt_noetige_angaben(als):
+    seite = als().get("/abfrage/").text
+    assert "freiwillig" not in seite
+    assert seite.count("(Vorname oder Geburtsdatum ist nötig)") == 2
