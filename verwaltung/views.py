@@ -1,16 +1,19 @@
 from typing import NamedTuple
 
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from audit.models import Eintrag, protokollieren
 from konten.rechte import Rolle, nur_fuer, oeffentlich
+from verwaltung import aktualisierung as updater
 from verwaltung.loeschlauf import abgelaufen
 from verwaltung.logo import HOECHSTENS_KB, dateiname
 from verwaltung.models import Einstellungen, Logo
@@ -107,6 +110,17 @@ def einstellungen(request):
         }
         for name, b in BEREICHE.items()
     ]
+    fassung = updater.fassung()
+    kacheln.append(
+        {
+            "adresse": reverse("aktualisierung"),
+            "symbol": "aktualisierung",
+            "titel": "Aktualisierung",
+            "text": f"Fassung vom {timezone.localtime(fassung['zeitpunkt']):%d.%m.%Y}"
+            if fassung
+            else "Neueste Fassung von GitHub installieren",
+        }
+    )
     return render(
         request, "verwaltung/einstellungen.html", {"kacheln": kacheln, "zustand": uebersicht()}
     )
@@ -200,3 +214,22 @@ def logo(request, name):
     )
     antwort.headers["Cache-Control"] = "private, max-age=31536000, immutable"
     return antwort
+
+
+@nur_fuer(Rolle.ADMIN)
+@require_http_methods(["GET", "HEAD", "POST"])
+def aktualisierung(request):
+    stand = updater.stand() if settings.UPDATER else {}
+    if request.method == "POST":
+        aktion = request.POST.get("aktion")
+        if settings.UPDATER and aktion in updater.AKTIONEN and stand.get("zustand") != "laeuft":
+            if aktion == "starten":
+                bisher = updater.fassung().get("kennung", "")[:7] or "unbekannt"
+                protokollieren(Eintrag.Art.AKTUALISIERUNG, request.user, fassung=bisher)
+            updater.beauftragen(aktion)
+        return redirect("aktualisierung")
+    return render(
+        request,
+        "verwaltung/aktualisierung.html",
+        {"moeglich": settings.UPDATER, "fassung": updater.fassung(), "stand": stand},
+    )

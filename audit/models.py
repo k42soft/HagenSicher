@@ -24,6 +24,7 @@ class Eintrag(models.Model):
         AENDERUNG = "aenderung", "Eintrag geändert"
         LOESCHUNG = "loeschung", "Eintrag gelöscht"
         EINSTELLUNG = "einstellung", "Einstellung geändert"
+        AKTUALISIERUNG = "aktualisierung", "Aktualisierung gestartet"
         LOESCHLAUF = "loeschlauf", "Löschlauf"
         SICHERUNG = "sicherung", "Datensicherung"
 

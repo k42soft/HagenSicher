@@ -451,6 +451,81 @@ def test_einstellungen_nennen_keine_angaben_der_installation(als, settings, monk
             assert "register.example.de" not in admin.get(f"/einstellungen/{seite}").text
 
 
+@pytest.fixture
+def updater(settings, tmp_path):
+    settings.UPDATER = True
+    settings.BASE_DIR = tmp_path
+    settings.UPDATER_AUFTRAG = str(tmp_path / "aktualisierung")
+    settings.UPDATER_STAND = str(tmp_path / "stand")
+    (tmp_path / "FASSUNG").write_text("abc1234def 1798700000\n")
+
+    def melden(zustand, text="Meldung", installiert="abc1234def", vor=0):
+        zeilen = f"zustand={zustand}\nzeit={int(time.time()) - vor}\ninstalliert={installiert}\n"
+        (tmp_path / "stand").write_text(f"{zeilen}text={text}\n")
+
+    melden.ordner = tmp_path
+    return melden
+
+
+SEITE = "/einstellungen/aktualisierung/"
+
+
+def test_aktualisierung_legt_auftrag_ab_und_steht_im_audit(als, updater):
+    admin = als("admin")
+    assert "abc1234" in admin.get(SEITE).text
+    assert admin.post(SEITE, {"aktion": "starten"}).status_code == 302
+    assert (updater.ordner / "aktualisierung.starten").exists()
+    assert Eintrag.objects.get(art=Art.AKTUALISIERUNG).benutzer == admin.benutzer
+    seite = admin.get(SEITE).text
+    assert "data-laeuft" in seite
+    assert "Jetzt aktualisieren" not in seite
+    # Ein zweiter Klick startet nichts Neues.
+    admin.post(SEITE, {"aktion": "starten"})
+    assert Eintrag.objects.filter(art=Art.AKTUALISIERUNG).count() == 1
+
+
+def test_suche_nach_neuer_fassung_und_unbekannte_aktion(als, updater):
+    admin = als("admin")
+    admin.post(SEITE, {"aktion": "../boese"})
+    assert not list(updater.ordner.glob("aktualisierung*"))
+    admin.post(SEITE, {"aktion": "pruefen"})
+    assert (updater.ordner / "aktualisierung.pruefen").exists()
+    assert not Eintrag.objects.filter(art=Art.AKTUALISIERUNG).exists()
+
+
+@pytest.mark.parametrize(
+    ("meldung", "sichtbar"),
+    [
+        ({"zustand": "fehler", "text": "Grund <b> a=b"}, "Grund &lt;b&gt; a=b"),
+        ({"zustand": "laeuft", "text": "Installiert gerade"}, "Installiert gerade"),
+        ({"zustand": "laeuft", "vor": 3600}, "Die Aktualisierung wurde abgebrochen."),
+    ],
+)
+def test_stand_der_aktualisierung(als, updater, meldung, sichtbar):
+    updater(**meldung)
+    assert sichtbar in als("admin").get(SEITE).text
+
+
+def test_ueberholte_meldung_und_stummer_updater(als, updater):
+    admin = als("admin")
+    updater("neu", "Alte Meldung", installiert="anders")
+    assert "Alte Meldung" not in admin.get(SEITE).text
+    auftrag = updater.ordner / "aktualisierung.starten"
+    auftrag.touch()
+    os.utime(auftrag, (time.time() - 600,) * 2)
+    seite = admin.get(SEITE).text
+    assert "antwortet nicht" in seite
+    assert "Jetzt aktualisieren" in seite
+
+
+def test_aktualisierung_mit_docker_nur_als_befehl(als, updater, settings):
+    settings.UPDATER = False
+    admin = als("admin")
+    assert "./install.sh" in admin.get(SEITE).text
+    admin.post(SEITE, {"aktion": "starten"})
+    assert not list(updater.ordner.glob("aktualisierung*"))
+
+
 def test_jede_kachel_fuehrt_zu_einer_seite(als):
     for rolle, anzahl in (("benutzer", 3), ("auditor", 2), ("admin", 3)):
         c = als(rolle)
@@ -458,6 +533,6 @@ def test_jede_kachel_fuehrt_zu_einer_seite(als):
         assert len(ziele) == anzahl
         assert all(c.get(z).status_code == 200 for z in ziele)
     bereiche = re.findall(r'class="kachel" href="([^"]+)"', c.get("/einstellungen/").text)
-    assert len(bereiche) == 5
+    assert len(bereiche) == 6
     assert all(c.get(b).status_code == 200 for b in bereiche)
     assert c.get("/einstellungen/unbekannt/").status_code == 404

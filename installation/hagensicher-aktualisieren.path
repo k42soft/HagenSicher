@@ -1,0 +1,9 @@
+[Unit]
+Description=HagenSicher: wartet auf einen Auftrag zur Aktualisierung aus der Verwaltung
+
+[Path]
+PathExists=/var/lib/hagensicher/aktualisierung.starten
+PathExists=/var/lib/hagensicher/aktualisierung.pruefen
+
+[Install]
+WantedBy=multi-user.target

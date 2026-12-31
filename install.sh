@@ -662,7 +662,8 @@ BISHER='' NEUE_FASSUNG='' DB_NEU=0
 readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" "${MAIL_ZIELE#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
   etc/caddy/Caddyfile etc/caddy/hagensicher "${CADDY_KONFIG#/}" usr/local/bin/hagensicher etc/systemd/system/hagensicher.service
   etc/systemd/system/hagensicher.service.d etc/systemd/system/hagensicher-taeglich.service
-  etc/systemd/system/hagensicher-taeglich.timer)
+  etc/systemd/system/hagensicher-taeglich.timer usr/local/sbin/hagensicher-aktualisieren
+  etc/systemd/system/hagensicher-aktualisieren.service etc/systemd/system/hagensicher-aktualisieren.path)
 
 linux_stand_merken() {
   local pfad dienst
@@ -682,7 +683,8 @@ linux_stand_merken() {
 
 linux_zuruecknehmen() {
   local pfad dienst
-  systemctl stop hagensicher hagensicher-taeglich.timer >/dev/null 2>&1
+  # Nur der Auslöser: Der Updater selbst kann diese Installation gerade ausführen.
+  systemctl stop hagensicher hagensicher-taeglich.timer hagensicher-aktualisieren.path >/dev/null 2>&1
   if [ "$DB_NEU" = 1 ]; then pg -c 'DROP DATABASE IF EXISTS hagensicher' && pg -c 'DROP ROLE IF EXISTS hagensicher'; fi
   # Der Eintrag im Caddyfile muss auch dann weg, wenn Caddy erst jetzt installiert wurde.
   [ ! -f /etc/caddy/Caddyfile ] || sed -i "\|^import $CADDY_KONFIG\$|d" /etc/caddy/Caddyfile
@@ -707,7 +709,7 @@ linux_zuruecknehmen() {
   done
   if [ -z "$BISHER" ]; then
     systemctl disable hagensicher hagensicher-taeglich.timer >/dev/null 2>&1
-    rm -f /etc/systemd/system/*.wants/hagensicher{.service,-taeglich.timer}
+    rm -f /etc/systemd/system/*.wants/hagensicher{.service,-taeglich.timer,-aktualisieren.path}
     rm -rf "$ZIEL"
     if [ ! -e "$LINUX_KONFIG" ]; then
       userdel hagensicher 2>/dev/null
@@ -717,6 +719,12 @@ linux_zuruecknehmen() {
   fi
   ln -sfn "$BISHER" "$ZIEL/aktuell"
   systemctl enable --now hagensicher-taeglich.timer >/dev/null 2>&1
+  # Die vorherige Fassung kannte den Updater vielleicht noch nicht.
+  if [ -e /etc/systemd/system/hagensicher-aktualisieren.path ]; then
+    systemctl enable --now hagensicher-aktualisieren.path >/dev/null 2>&1
+  else
+    rm -f /etc/systemd/system/*.wants/hagensicher-aktualisieren.path
+  fi
   systemctl enable hagensicher >/dev/null 2>&1
   systemctl restart hagensicher >/dev/null 2>&1
   local HS_PORT
@@ -749,6 +757,8 @@ linux_installieren() {
   neu="$ZIEL/versionen/$version" NEUE_FASSUNG="$ZIEL/versionen/$version"
   mkdir "$neu"
   cp -R manage.py pyproject.toml uv.lock hagensicher konten audit register verwaltung "$neu/"
+  # Daran erkennen Verwaltung und Updater die installierte Fassung.
+  git log -1 --format='%H %ct' > "$neu/FASSUNG" 2>/dev/null || true
   [ -x "$ZIEL/werkzeug/bin/uv" ] || { leise python3 -m venv "$ZIEL/werkzeug"; leise "$ZIEL/werkzeug/bin/pip" install uv; }
   # Python kommt vom System, damit es dessen Sicherheitsaktualisierungen erhält.
   leise env -C "$neu" UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy \
@@ -767,16 +777,19 @@ linux_installieren() {
 
   konfig_schreiben "$LINUX_KONFIG"
   install -m 0755 installation/hagensicher-befehl /usr/local/bin/hagensicher
+  install -m 0755 installation/hagensicher-aktualisieren /usr/local/sbin/hagensicher-aktualisieren
+  pwd > /etc/hagensicher/quelle
   HS_ORDNER="$neu" leise hagensicher migrate --noinput
   linux_mailserver
 
   meldung "Anwendung starten"
-  install -m 0644 installation/hagensicher{,-taeglich}.service installation/hagensicher-taeglich.timer /etc/systemd/system/
+  install -m 0644 installation/hagensicher{,-taeglich,-aktualisieren}.service installation/hagensicher-taeglich.timer \
+    installation/hagensicher-aktualisieren.path /etc/systemd/system/
   ln -sfn "$neu" "$ZIEL/aktuell"
   linux_abschottung
   leise systemctl daemon-reload
   leise systemctl enable hagensicher
-  leise systemctl enable --now hagensicher-taeglich.timer
+  leise systemctl enable --now hagensicher-taeglich.timer hagensicher-aktualisieren.path
   systemctl restart hagensicher || true
   if ! linux_erreichbar; then
     journalctl -u hagensicher -n 25 --no-pager >&2 || true
@@ -832,8 +845,10 @@ linux_erreichbar() {
 
 linux_deinstallieren() {
   [ "$(id -u)" = 0 ] || fehler "Bitte mit sudo aufrufen."
-  systemctl disable --now hagensicher hagensicher-taeglich.timer >/dev/null 2>&1 || true
-  rm -f /etc/systemd/system/hagensicher{,-taeglich}.service /etc/systemd/system/hagensicher-taeglich.timer /usr/local/bin/hagensicher
+  systemctl disable --now hagensicher hagensicher-taeglich.timer hagensicher-aktualisieren.path >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/hagensicher{,-taeglich,-aktualisieren}.service /etc/systemd/system/hagensicher-taeglich.timer \
+    /etc/systemd/system/hagensicher-aktualisieren.path /usr/local/bin/hagensicher /usr/local/sbin/hagensicher-aktualisieren
+  rm -rf /var/lib/hagensicher-aktualisierung
   rm -rf /etc/systemd/system/hagensicher.service.d
   systemctl daemon-reload
   linux_caddy_entfernen

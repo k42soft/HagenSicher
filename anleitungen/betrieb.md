@@ -20,6 +20,14 @@ Protokolle: `sudo journalctl -u hagensicher -u hagensicher-taeglich` oder `sudo 
 
 Um 3 Uhr löscht die Anwendung abgelaufene Einträge, sichert die Daten und prüft das Zertifikat. Bei einer Störung schreibt sie allen Administratoren eine E-Mail.
 
+## Aktualisierung aus der Verwaltung
+
+Nur bei der direkten Installation. Die Anwendung selbst hat keine root-Rechte. Sie legt einen Auftrag ab, den `hagensicher-aktualisieren.path` bemerkt. Der Dienst `hagensicher-aktualisieren` holt dann als root den Zweig `main` in den Ordner, aus dem du installiert hast, und ruft dort `install.sh` auf. Welche Quelle er nutzt, kann die Anwendung nicht beeinflussen. Wer in das GitHub-Repository schreiben darf, bestimmt damit aber, was auf dem Server läuft.
+
+Protokoll: `sudo journalctl -u hagensicher-aktualisieren`. Eigene Änderungen im Quellordner überschreibt der Dienst nicht, sondern bricht ab.
+
+Abschalten: `sudo systemctl disable --now hagensicher-aktualisieren.path`. Die nächste Installation schaltet ihn wieder ein.
+
 ## Datensicherung
 
 Die Sicherungen liegen verschlüsselt in `/var/lib/hagensicher/sicherungen`, bei Docker im Volume `hagensicher_sicherungen`. Nach 14 Tagen werden sie gelöscht, auch auf dem SFTP-Server.

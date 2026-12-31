@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Holt die neueste Fassung von GitHub und installiert sie. Läuft als root und wird von
+# hagensicher-aktualisieren.path gestartet, sobald die Verwaltung einen Auftrag ablegt.
+# Die Anwendung kann nur den Zeitpunkt bestimmen: Vom Auftrag zählt allein, dass die Datei da ist.
+set -euo pipefail
+export LC_ALL=C.UTF-8 HOME=/root GIT_TERMINAL_PROMPT=0
+
+readonly AUFTRAG=/var/lib/hagensicher/aktualisierung
+readonly STAND=/var/lib/hagensicher-aktualisierung/stand
+readonly AKTUELL=/opt/hagensicher/aktuell/FASSUNG
+
+installiert() { cut -d' ' -f1 "$AKTUELL" 2>/dev/null || true; }
+
+# melden ZUSTAND TEXT: Diese Datei zeigt die Verwaltung an.
+melden() {
+  FERTIG=1
+  [ "$1" != laeuft ] || FERTIG=0
+  printf 'zustand=%s\nzeit=%s\ninstalliert=%s\ntext=%s\n' "$1" "$(date +%s)" "$(installiert)" "$2" > "$STAND.neu"
+  chmod 0644 "$STAND.neu"
+  mv "$STAND.neu" "$STAND"
+  printf '%s: %s\n' "$1" "$2"
+}
+scheitern() { melden fehler "$1"; exit 1; }
+
+FERTIG=0
+protokoll=$(mktemp)
+beenden() {
+  local code=$?
+  trap - EXIT
+  rm -f "$protokoll"
+  [ "$FERTIG" = 1 ] || melden fehler "Die Aktualisierung wurde unerwartet abgebrochen."
+  exit "$code"
+}
+trap beenden EXIT
+trap 'exit 143' TERM INT
+
+install -d -m 0755 "${STAND%/*}"
+aktion=pruefen
+[ ! -e "$AUFTRAG.starten" ] || aktion=starten
+# Erst melden, dann den Auftrag entfernen, damit die Anzeige keine Lücke hat.
+melden laeuft "Die neueste Fassung wird gesucht."
+rm -rf "$AUFTRAG.starten" "$AUFTRAG.pruefen"
+
+quelle=$(cat /etc/hagensicher/quelle)
+cd "$quelle" || scheitern "Der Ordner $quelle fehlt."
+bisher=$(git rev-parse HEAD) || scheitern "Der Ordner $quelle ist kein Git-Ordner von root. Bitte wie in der README beschrieben neu holen."
+git fetch --quiet origin main || scheitern "GitHub ist nicht erreichbar. Es wurde nichts verändert."
+ziel=$(git rev-parse FETCH_HEAD)
+
+if [ "$(installiert)" = "$ziel" ]; then
+  melden aktuell "Die neueste Fassung ist schon installiert."
+  exit 0
+fi
+if [ "$aktion" = pruefen ]; then
+  melden neu "Eine neue Fassung vom $(TZ=Europe/Berlin git log -1 --format=%cd --date=format-local:'%d.%m.%Y %H:%M' "$ziel") ist verfügbar."
+  exit 0
+fi
+
+git merge --quiet --ff-only "$ziel" && [ "$(git rev-parse HEAD)" = "$ziel" ] \
+  || scheitern "Der Ordner $quelle enthält eigene Änderungen. Es wurde nichts verändert."
+melden laeuft "Die neue Fassung wird installiert. Die Anwendung ist dabei kurz nicht erreichbar."
+if ! bash install.sh </dev/null 2>&1 | tee "$protokoll"; then
+  # Das Skript hat die Installation schon zurückgenommen, die Quelle muss dazu passen.
+  git reset --quiet --keep "$bisher" || true
+  grund=$(grep '^Fehler: ' "$protokoll" | tail -n1 || true)
+  scheitern "Die Aktualisierung ist fehlgeschlagen, die vorherige Fassung gilt weiter. ${grund:0:300}"
+fi
+melden fertig "Die neueste Fassung ist installiert."

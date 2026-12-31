@@ -38,6 +38,7 @@ RECHTE = {
     "eintrag_aendern": {"benutzer"},
     "eintrag_loeschen": {"benutzer"},
     "einstellungen": {"admin"},
+    "aktualisierung": {"admin"},
     "einstellungen_bereich": {"admin"},
     "logo_aendern": {"admin"},
     "audit": {"auditor"},
