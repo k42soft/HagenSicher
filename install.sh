@@ -328,7 +328,7 @@ ports_pruefen() {
   fi
   if [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ && ! "${GESPEICHERT[HS_ZERTIFIKAT]-}" =~ ^(auto|eigen)$ ]]; then
     for port in 80 443; do
-      ! port_belegt $port || fehler "Port $port ist schon belegt. Läuft hier ein Webserver, wähle HS_ZERTIFIKAT=proxy."
+      ! port_belegt $port || fehler "Port $port ist schon belegt ($(port_nutzer $port | grep . || echo "Programm unbekannt")). Läuft hier ein Webserver, wähle HS_ZERTIFIKAT=proxy."
     done
   fi
 }
@@ -339,38 +339,11 @@ hostname_pruefen() {
   fi
 }
 
-# Zeigt die DNS-Einträge für den eigenen Mailserver
-mailhinweise() {
-  local domain=${HS_MAIL_ABSENDER##*@} schluessel
-  if [ "$HS_ART" = docker ]; then
-    schluessel=$(docker compose exec -T mail cat "/etc/dkim/$domain.txt" | dkim_wert)
-  else
-    schluessel=$(dkim_wert < "/etc/dkim/$domain.txt")
-  fi
-  meldung "DNS-Einträge für den eigenen Mailserver"
-  cat <<DNS
-Ohne diese Einträge landen E-Mails im Spam oder werden abgewiesen. Bitte beim DNS-Anbieter
-von $domain als TXT-Einträge anlegen:
-
-  Name: $domain
-  Wert: v=spf1 a:$HS_HOSTNAME ~all
-        (Gibt es dort schon einen SPF-Eintrag, darin nur a:$HS_HOSTNAME ergänzen.)
-
-  Name: hagensicher._domainkey.$domain
-  Wert: $schluessel
-
-  Name: _dmarc.$domain
-  Wert: v=DMARC1; p=none
-        (Einen vorhandenen DMARC-Eintrag unverändert lassen.)
-
-DNS
-  mail_pruefen
-}
-# Prüft Port 25, Reverse-DNS und die DNS-Einträge und zeigt Nachrichten, die nicht zugestellt wurden.
+# Zeigt und prüft die DNS-Einträge für den eigenen Mailserver und nennt Nachrichten, die nicht zugestellt wurden.
 mail_pruefen() {
   local ausfuehren=(bash) skript=installation/mail/pruefen.sh protokoll
   if [ "$HS_ART" = docker ]; then ausfuehren=(docker compose exec -T mail bash) skript=/usr/local/bin/pruefen.sh; fi
-  meldung "Zustellung prüfen (jederzeit mit ./install.sh --mail-pruefen)"
+  meldung "Eigener Mailserver (jederzeit mit ./install.sh --mail-pruefen)"
   "${ausfuehren[@]}" "$skript" "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim </dev/null \
     || warnung "Die Prüfung ließ sich nicht ausführen."
   if [ "$HS_ART" = docker ]; then
@@ -381,8 +354,6 @@ mail_pruefen() {
   protokoll=$(grep 'status=bounced' <<< "$protokoll" | sed -E 's/.*(to=<[^>]*>).*status=bounced/  \1/' | tail -n 5 || true)
   [ -z "$protokoll" ] || printf 'Zuletzt endgültig abgelehnt:\n%s\n' "$protokoll"
 }
-dkim_wert() { grep -o '"[^"]*"' | tr -d '"\n'; }
-
 testmail() {
   local HS_TESTMAIL_AN=''
   frage HS_TESTMAIL_AN "Testnachricht senden an (leer = keine)" ''
@@ -530,7 +501,7 @@ docker_installieren() {
   fi
 
   if [ "$HS_MAIL" = eigen ]; then
-    mailhinweise
+    mail_pruefen
   fi
   verwaltung_einrichten docker_manage
   abgeschlossen
@@ -817,7 +788,7 @@ linux_installieren() {
   # Die vorige Fassung bleibt für den Notfall liegen, ältere werden entfernt.
   find "$ZIEL/versionen" -mindepth 1 -maxdepth 1 -type d ! -path "$neu" ! -path "${bisher:-$neu}" -exec rm -rf {} +
 
-  if [ "$HS_MAIL" = eigen ]; then mailhinweise; fi
+  if [ "$HS_MAIL" = eigen ]; then mail_pruefen; fi
   verwaltung_einrichten hagensicher
   abgeschlossen
   rm -f /var/backups/hagensicher/vor-aktualisierung.dump
@@ -936,7 +907,7 @@ fi
 if [ "$AKTION" = mail ]; then
   [ "${GESPEICHERT[HS_MAIL]-}" = eigen ] || fehler "Hier ist kein eigener Mailserver eingerichtet."
   HS_ART=$VORHANDEN HS_HOSTNAME=${GESPEICHERT[HS_HOSTNAME]} HS_MAIL_ABSENDER=${GESPEICHERT[HS_MAIL_ABSENDER]}
-  mailhinweise
+  mail_pruefen
   exit 0
 fi
 
