@@ -14,6 +14,7 @@ from audit.models import Eintrag, protokollieren
 from hagensicher.urls import urlpatterns
 from konten.models import Benutzer
 from konten.rechte import oeffentlich
+from konten.views import faktor_adresse
 from verwaltung.models import Einstellungen
 
 pytestmark = pytest.mark.django_db
@@ -78,8 +79,8 @@ def test_ohne_anmeldung_zur_anmeldeseite(client):
     assert antwort.url == "/anmelden/?next=/benutzer/"
 
 
-def test_seiten_werden_nicht_zwischengespeichert(als):
-    assert als().get("/abfrage/").headers["Cache-Control"] == "no-store"
+def test_seiten_werden_weder_gespeichert_noch_unterwegs_veraendert(als):
+    assert als().get("/abfrage/").headers["Cache-Control"] == "no-store, no-transform"
 
 
 # ------------------------------------------------------------------ Anmeldung
@@ -385,3 +386,21 @@ def test_befehle_auf_dem_server(client, capsys):
 
 def test_stil_vorhanden():
     assert find("stil.css")
+
+
+def test_adresse_fuer_authenticator_apps(settings):
+    settings.BASIS_URL = "https://register.example.de"
+    adresse = faktor_adresse("ABCDEFGH" * 4, "vor+nach@example.de")
+    assert adresse == (
+        "otpauth://totp/register.example.de:vor%2Bnach@example.de"
+        f"?secret={'ABCDEFGH' * 4}&digits=6&period=30&issuer=register.example.de"
+    )
+    assert pyotp.parse_uri(adresse).name == "vor+nach@example.de"
+
+
+def test_schluessel_laesst_sich_kopieren_und_oeffnen(als):
+    c = als()
+    seite = c.get("/konto/zweiter-faktor/").text
+    geheimnis = c.session["neues_geheimnis"]
+    assert f'id="schluessel" value="{geheimnis}"' in seite
+    assert 'href="apple-otpauth://totp/localhost:' in seite
