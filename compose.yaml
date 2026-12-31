@@ -92,6 +92,7 @@ services:
     environment:
       HS_HOSTNAME: ${HS_HOSTNAME:-localhost}
       HS_MAIL_ABSENDER: ${HS_MAIL_ABSENDER:-}
+      HS_MAIL_ZIELE: ${HS_MAIL_ZIELE:-}
     volumes:
       - mail_warteschlange:/var/spool/postfix
       - mail_schluessel:/etc/dkim

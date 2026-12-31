@@ -47,6 +47,7 @@ Schlägt die Installation fehl, nimmt das Skript alle Änderungen zurück und sp
 | IP-Adresse des Reverse-Proxys | Nur er darf die Anwendung ansprechen |
 | Port | Port der Anwendung auf der IP des Servers, über 1024, Standard 8000 |
 | E-Mail-Versand | `extern` mit deinem Mailserver oder `eigen` |
+| Feste Mailserver | Nur bei `eigen`: Mailserver für Empfängerdomains ohne MX-Eintrag, z. B. `example.de=mail.hoster.example`. Den Namen nennt der Anbieter des Postfachs |
 | Datensicherung | Täglich verschlüsselt, auf Wunsch mit Kopie auf einen SFTP-Server |
 | Zweiter Faktor | Pflicht für `keine`, `admin_auditor` oder `alle` |
 | Erster Administrator | E-Mail, Name und Orgakennziffer |

@@ -11,9 +11,10 @@ readonly CADDY_KONFIG=/etc/caddy/hagensicher.caddy
 # Die Marken zeigen, dass Webserver und Mailserver von diesem Skript stammen.
 readonly CADDY_MARKE=/etc/hagensicher/eigener-webserver
 readonly MAIL_MARKE=/etc/hagensicher/eigener-mailserver
+readonly MAIL_ZIELE=/etc/postfix/hagensicher-ziele
 readonly POSTFIX_ALT=/etc/postfix/main.cf.vor-hagensicher
 readonly VARIABLEN=(HS_ART HS_HOSTNAME HS_PORT HS_BIND HS_ZERTIFIKAT HS_PROXY_IP HS_TLS_CERT HS_TLS_KEY HS_HTTPS
-  HS_MAIL HS_MAIL_HOST HS_MAIL_PORT HS_MAIL_USER HS_MAIL_PASSWORD HS_MAIL_TLS HS_MAIL_ABSENDER
+  HS_MAIL HS_MAIL_HOST HS_MAIL_PORT HS_MAIL_USER HS_MAIL_PASSWORD HS_MAIL_TLS HS_MAIL_ABSENDER HS_MAIL_ZIELE
   HS_SECRET_KEY HS_DB_HOST HS_DB_PORT HS_DB_PASSWORD HS_SICHERUNG_KENNWORT)
 
 hilfe() {
@@ -36,6 +37,8 @@ Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
   HS_MAIL_ABSENDER  z. B. register@example.de
   HS_MAIL_HOST, HS_MAIL_PORT, HS_MAIL_USER, HS_MAIL_PASSWORD
   HS_MAIL_TLS       starttls | tls | ohne
+  HS_MAIL_ZIELE     bei HS_MAIL=eigen: fester Mailserver für einzelne Empfängerdomains ohne MX-Eintrag,
+                    z. B. example.de=mail.hoster.example,example.org=192.0.2.5
   HS_ADMIN_EMAIL, HS_ADMIN_VORNAME, HS_ADMIN_NACHNAME, HS_ADMIN_KENNZIFFER   erster Administrator
   HS_FAKTOR_PFLICHT keine | admin_auditor | alle (zweiter Faktor bei der Anmeldung)
   HS_SICHERUNG      ja | nein (tägliche Datensicherung)
@@ -129,6 +132,9 @@ pruefe() {
     HS_MAIL_ABSENDER|HS_TESTMAIL_AN|HS_ADMIN_EMAIL) [[ "$wert" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "Das ist keine gültige E-Mail-Adresse."; return 1; } ;;
     HS_MAIL_USER|HS_MAIL_PASSWORD) [[ "$wert" != *[!\ -~]* ]] || { echo "Umlaute und andere Sonderzeichen außerhalb von ASCII sind hier nicht möglich."; return 1; } ;;
     HS_PROXY_IP) [[ "$wert" =~ ^[0-9A-Fa-f.:/]+(,[0-9A-Fa-f.:/]+)*$ ]] || { echo "Bitte IP-Adressen ohne Leerzeichen angeben, mehrere mit Komma getrennt."; return 1; } ;;
+    HS_MAIL_ZIELE)
+      local paar='[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?=[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?'
+      [[ "$wert" =~ ^$paar(,$paar)*$ ]] || { echo "Bitte in der Form example.de=mail.hoster.example angeben, mehrere mit Komma und ohne Leerzeichen."; return 1; } ;;
     HS_TLS_CERT|HS_TLS_KEY) [[ "$wert" == /* && -r "$wert" && -f "$wert" ]] || { echo "Bitte den vollständigen Pfad einer lesbaren Datei angeben."; return 1; } ;;
   esac
 }
@@ -242,6 +248,7 @@ angaben_erfassen() {
   else
     frage HS_MAIL_ABSENDER "Absenderadresse" "register@$HS_HOSTNAME"
   fi
+  HS_MAIL_ZIELE=''
   if [ "$HS_MAIL" = extern ]; then
     # Werte eines vorherigen eigenen Mailservers taugen nicht als Vorschlag.
     if [ "${GESPEICHERT[HS_MAIL]-}" != extern ]; then
@@ -260,6 +267,15 @@ angaben_erfassen() {
   else
     HS_MAIL_PORT=25 HS_MAIL_USER='' HS_MAIL_PASSWORD='' HS_MAIL_TLS=ohne
     if [ "$HS_ART" = docker ]; then HS_MAIL_HOST=mail; else HS_MAIL_HOST=127.0.0.1; fi
+    local ziele=''
+    # Eine von Hand angelegte Liste wird zum Vorschlag.
+    if [ "$HS_ART" = linux ] && [ -r "$MAIL_ZIELE" ]; then
+      ziele=$(sed -nE 's/^([A-Za-z0-9.-]+)[[:space:]]+smtp:\[?([A-Za-z0-9.-]+)\]?(:[0-9]+)?[[:space:]]*$/\1=\2\3/p' "$MAIL_ZIELE" | paste -sd, -)
+    fi
+    if interaktiv && { [ "$NEU" = 1 ] || [ -z "${GESPEICHERT[HS_MAIL_ZIELE]+x}" ]; } && [ -z "${VORGABE[HS_MAIL_ZIELE]+x}" ]; then
+      echo "Hat die Domain eines Empfängers keinen MX-Eintrag, kommen E-Mails dort nur mit einem fest angegebenen Mailserver an."
+    fi
+    frage HS_MAIL_ZIELE "Feste Mailserver, z. B. example.de=mail.hoster.example (leer = keine)" "$ziele"
   fi
 
   HS_SECRET_KEY=${GESPEICHERT[HS_SECRET_KEY]:-$(zufall)}
@@ -654,13 +670,15 @@ linux_mailserver() {
     : > /etc/postfix/main.cf
     touch "$MAIL_MARKE"
   fi
-  leise bash installation/mail/einrichten.sh "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim lokal
+  leise bash installation/mail/einrichten.sh "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim lokal "$HS_MAIL_ZIELE"
   leise systemctl enable opendkim postfix
   leise systemctl restart opendkim postfix
+  # Wartende Nachrichten gleich mit den neuen Einstellungen zustellen.
+  postqueue -f >/dev/null 2>&1 || true
 }
 
 BISHER='' NEUE_FASSUNG='' DB_NEU=0
-readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
+readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" "${MAIL_ZIELE#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
   etc/caddy/Caddyfile etc/caddy/hagensicher "${CADDY_KONFIG#/}" usr/local/bin/hagensicher etc/systemd/system/hagensicher.service
   etc/systemd/system/hagensicher.service.d etc/systemd/system/hagensicher-taeglich.service
   etc/systemd/system/hagensicher-taeglich.timer)
@@ -844,7 +862,7 @@ linux_deinstallieren() {
     pg -c 'DROP DATABASE IF EXISTS hagensicher'
     pg -c 'DROP ROLE IF EXISTS hagensicher'
     if [ -f "$MAIL_MARKE" ]; then
-      rm -rf /etc/dkim
+      rm -rf /etc/dkim "$MAIL_ZIELE"
       if [ -e "$POSTFIX_ALT" ]; then
         mv "$POSTFIX_ALT" /etc/postfix/main.cf
         systemctl enable --now postfix >/dev/null 2>&1 || true

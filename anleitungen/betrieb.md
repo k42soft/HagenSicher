@@ -92,3 +92,4 @@ Probiere die Wiederherstellung einmal auf einem zweiten Server aus, bevor du sie
 | Die Anwendung startet nicht oder nutzt die falsche Adresse | `sudo ./install.sh --neu-einrichten` und bei HTTPS `proxy` wählen. Dann lauscht sie auf der IP des Servers statt auf 127.0.0.1. |
 | Fehler 502 am Proxy | Die Anwendung läuft nicht oder Port und IP stimmen nicht. Protokolle ansehen. |
 | E-Mails kommen nicht an | Testnachricht senden. Beim eigenen Mailserver die DNS-Einträge und den ausgehenden Port 25 prüfen. |
+| `connection refused` in den Protokollen von Postfix | Liefert `dig +short MX DOMAIN` nichts, fehlt der Domain des Empfängers der MX-Eintrag. Trage den Mailserver des Anbieters fest ein: `sudo env HS_MAIL_ZIELE=example.de=mail.hoster.example ./install.sh`. Wartende Nachrichten gehen danach von selbst hinaus. Mit `HS_MAIL_ZIELE=` entfernst du die Liste wieder. |
