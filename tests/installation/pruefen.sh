@@ -200,6 +200,7 @@ pruefe "Fester Mailserver bleibt gespeichert" grep -qx 'ohne-mx.example smtp:\[1
 ./install.sh --mail-pruefen > "$arbeit/ausgabe"
 pruefe "Fehlender DKIM-Eintrag wird erkannt" grep -q 'FEHLT.*DKIM' "$arbeit/ausgabe"
 pruefe "Wartende Nachrichten werden angezeigt" grep -q 'Wartende Nachrichten' "$arbeit/ausgabe"
+pruefe "DNS-Einträge stehen in der Verwaltung" test "$(sql "SELECT mail_dns->'eintraege'->0->>0 FROM verwaltung_einstellungen")" = hagensicher._domainkey.example.com
 installiere HS_MAIL_ZIELE=
 pruefe "Fester Mailserver lässt sich entfernen" test -z "$(im_mail postconf -h transport_maps)"
 if [ "$art" = linux ]; then

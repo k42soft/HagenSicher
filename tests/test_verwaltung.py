@@ -1,5 +1,6 @@
 import datetime
 import getpass
+import io
 import os
 import shutil
 import socket
@@ -414,3 +415,20 @@ def test_zertifikatsfehler(settings, monkeypatch, code, erwartet):
     monkeypatch.setattr("verwaltung.ueberwachung.socket.create_connection", verbinden)
     zertifikat_pruefen()
     assert Zustand.objects.get(bereich="zertifikat").in_ordnung is erwartet
+
+
+def test_dns_eintraege_nur_fuer_administratoren(als, monkeypatch):
+    ausgabe = (
+        "Text\n\n  Name: hagensicher._domainkey.example.de\n  Wert: v=DKIM1; p=ABC\n\n"
+        "Ergebnis der Prüfung:\n  FEHLT   DKIM fehlt.\n"
+    )
+    monkeypatch.setattr("sys.stdin", io.StringIO(ausgabe))
+    call_command("mail_hinweise")
+    seite = als("admin").get("/einstellungen/").text
+    assert "hagensicher._domainkey.example.de" in seite
+    assert "v=DKIM1; p=ABC" in seite
+    assert "DKIM fehlt." in seite
+    assert als("auditor").get("/einstellungen/").status_code == 403
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    call_command("mail_hinweise")
+    assert "DNS-Einträge" not in als("admin").get("/einstellungen/").text
