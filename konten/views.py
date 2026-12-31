@@ -1,7 +1,9 @@
 import time
+from urllib.parse import quote, urlencode, urlsplit
 
 import pyotp
 import segno
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.hashers import make_password
@@ -258,6 +260,17 @@ def passwort_aendern(request):
     return render(request, "konten/passwort_aendern.html", {"formular": formular})
 
 
+def faktor_adresse(geheimnis, email):
+    """Adresse für Authenticator-Apps, aufgebaut wie in Apples Anleitung für Prüfcodes.
+
+    Apples App „Passwörter“ erwartet als issuer die Domain und sucht damit den passenden Login.
+    Andere Apps verlangen vor dem Doppelpunkt denselben Namen wie im issuer.
+    """
+    domain = urlsplit(settings.BASIS_URL).hostname
+    werte = urlencode({"secret": geheimnis, "digits": 6, "period": 30, "issuer": domain})
+    return f"otpauth://totp/{domain}:{quote(email, safe='@')}?{werte}"
+
+
 @nur_fuer(*ALLE_ROLLEN, ohne_faktor=True)
 @formular_seite
 def faktor_einrichten(request):
@@ -282,14 +295,16 @@ def faktor_einrichten(request):
             return render(request, "konten/codes.html", {"codes": codes})
         benutzer.faktor_geheimnis = ""
         formular.add_error("code", "Der Code stimmt nicht. Prüfe die Uhrzeit deines Geräts.")
-    adresse = pyotp.TOTP(geheimnis).provisioning_uri(benutzer.email, issuer_name="HagenSicher")
+    adresse = faktor_adresse(geheimnis, benutzer.email)
     return render(
         request,
         "konten/faktor_einrichten.html",
         {
             "formular": formular,
-            "bild": segno.make(adresse).svg_data_uri(scale=5, border=3, light="#fff"),
-            "geheimnis": " ".join(geheimnis[i : i + 4] for i in range(0, len(geheimnis), 4)),
+            "bild": segno.make(adresse, error="m").svg_data_uri(scale=5, border=4, light="#fff"),
+            "apple_adresse": f"apple-{adresse}",
+            "geheimnis": geheimnis,
+            "geheimnis_lesbar": " ".join(geheimnis[i : i + 4] for i in range(0, len(geheimnis), 4)),
             "pflicht": benutzer.faktor_ist_pflicht,
         },
     )

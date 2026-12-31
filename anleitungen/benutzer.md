@@ -6,7 +6,7 @@ Du erfasst Personen und fragst gezielt nach ihnen. Eine Liste aller Personen gib
 
 1. Öffne den Link aus der Einladung und lege dein Passwort fest. Er gilt 24 Stunden.
 2. Melde dich mit E-Mail und Passwort an.
-3. Empfohlen: Richte unter **Dein Konto** den zweiten Faktor ein. Du brauchst dafür eine Authenticator-App. Bewahre die angezeigten Wiederherstellungscodes sicher auf.
+3. Empfohlen: Richte unter **Dein Konto** den zweiten Faktor ein. Du brauchst dafür eine Authenticator-App, zum Beispiel „Passwörter“ auf dem iPhone. Bist du gerade auf diesem Gerät, kopiere den Schlüssel, statt das Bild zu scannen. Bewahre die angezeigten Wiederherstellungscodes sicher auf.
 
 Passwort vergessen? Auf der Anmeldeseite bekommst du einen neuen Link per E-Mail.
 
