@@ -73,7 +73,9 @@ bestaetigen() {
 # grep ohne -q, weil ein früher Abbruch mit pipefail als Fehler gelten würde.
 paket_da() { dpkg -s "$1" 2>/dev/null | grep '^Status: install ok' >/dev/null; }
 
-port_belegt() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+# Auch Programme, die nur auf einer bestimmten Adresse lauschen, belegen den Port.
+port_belegt() { [ -n "$(port_nutzer "$1")" ] || (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+port_nutzer() { ss -Htlnp "sport = :$1" 2>/dev/null || true; }
 
 # Liest einen Wert aus einer Konfigurationsdatei, ohne sie auszuführen.
 wert_aus() {
@@ -528,7 +530,11 @@ linux_caddy() {
   grep -qxF "import $CADDY_KONFIG" /etc/caddy/Caddyfile || printf '\nimport %s\n' "$CADDY_KONFIG" >> /etc/caddy/Caddyfile
   leise caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
   leise systemctl enable caddy
-  leise systemctl restart caddy
+  if ! systemctl restart caddy; then
+    journalctl -u caddy -n 5 --no-pager >&2 || true
+    printf 'Programme auf Port 80 und 443:\n%s\n%s\n' "$(port_nutzer 80)" "$(port_nutzer 443)" >&2
+    fehler "Der Webserver startet nicht."
+  fi
 }
 
 linux_caddy_entfernen() {
