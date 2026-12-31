@@ -1,0 +1,11 @@
+[Unit]
+Description=HagenSicher: neueste Fassung von GitHub installieren
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hagensicher-aktualisieren
+TimeoutStartSec=30min
+# Zeit, um eine abgebrochene Installation zurückzunehmen.
+TimeoutStopSec=5min

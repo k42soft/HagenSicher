@@ -9,7 +9,7 @@ Die einzelnen Arbeitsschritte stehen im [Umsetzungsplan](umsetzungsplan.md).
 ## Fortschritt
 
 <!-- fortschritt:anfang -->
-Stand 31.12.2026: 34 von 34 Arbeitspaketen sind fertig.
+Stand 31.12.2026: 35 von 35 Arbeitspaketen sind fertig.
 
 | Phase | Fertig | Stand |
 |---|---|---|
@@ -19,7 +19,7 @@ Stand 31.12.2026: 34 von 34 Arbeitspaketen sind fertig.
 | 2: Personen erfassen | 4 von 4 | fertig |
 | 3: Abfrage und Audit | 6 von 6 | fertig |
 | 4: Einstellungen und Speicherfristen | 4 von 4 | fertig |
-| 5: Sicherheit und Betrieb | 4 von 4 | fertig |
+| 5: Sicherheit und Betrieb | 5 von 5 | fertig |
 <!-- fortschritt:ende -->
 
 Der Stand jedes Arbeitspakets steht im [Dashboard](https://k42soft.github.io/HagenSicher/).

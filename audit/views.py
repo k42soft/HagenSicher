@@ -46,6 +46,7 @@ BEZEICHNUNGEN = {
     "anzahl": "Treffer",
     "audit": "Aus dem Audit gelöscht",
     "eintrag": "Eintrag",
+    "fassung": "Bisherige Fassung",
     "felder": "Geändert",
     "geburtsdatum": "Geburtsdatum",
     "kennziffer": "Orgakennziffer",

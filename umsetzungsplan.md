@@ -121,6 +121,7 @@ Bis Phase 4 gelten die Standardwerte aus der Roadmap fest im Programm.
 | 5.2 | Sicherheitsprüfung der ganzen Anwendung und Beheben der Funde | 1a bis 4 | keine schweren Mängel offen |
 | 5.3 | Überwachung: Löschlauf, Sicherung, E-Mail-Versand und Zertifikat | 5.1, 4.2 | absichtlich ausgelöste Störungen |
 | 5.4 | Betriebsanleitung und je eine Kurzanleitung für die drei Rollen | 5.1 | Installation allein nach Anleitung |
+| 5.5 | Aktualisierung von GitHub aus der Verwaltung starten (direkte Installation) | 1a.3, 4.1 | gelungene und absichtlich gescheiterte Aktualisierung |
 
 ## Arbeitsweise
 

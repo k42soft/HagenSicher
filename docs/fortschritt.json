@@ -210,6 +210,11 @@
           "nr": "5.4",
           "titel": "Betriebsanleitung und je eine Kurzanleitung für die drei Rollen",
           "stand": "fertig"
+        },
+        {
+          "nr": "5.5",
+          "titel": "Aktualisierung von GitHub aus der Verwaltung starten (direkte Installation)",
+          "stand": "fertig"
         }
       ]
     }
