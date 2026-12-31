@@ -11,9 +11,10 @@ readonly CADDY_KONFIG=/etc/caddy/hagensicher.caddy
 # Die Marken zeigen, dass Webserver und Mailserver von diesem Skript stammen.
 readonly CADDY_MARKE=/etc/hagensicher/eigener-webserver
 readonly MAIL_MARKE=/etc/hagensicher/eigener-mailserver
+readonly MAIL_ZIELE=/etc/postfix/hagensicher-ziele
 readonly POSTFIX_ALT=/etc/postfix/main.cf.vor-hagensicher
 readonly VARIABLEN=(HS_ART HS_HOSTNAME HS_PORT HS_BIND HS_ZERTIFIKAT HS_PROXY_IP HS_TLS_CERT HS_TLS_KEY HS_HTTPS
-  HS_MAIL HS_MAIL_HOST HS_MAIL_PORT HS_MAIL_USER HS_MAIL_PASSWORD HS_MAIL_TLS HS_MAIL_ABSENDER
+  HS_MAIL HS_MAIL_HOST HS_MAIL_PORT HS_MAIL_USER HS_MAIL_PASSWORD HS_MAIL_TLS HS_MAIL_ABSENDER HS_MAIL_ZIELE
   HS_SECRET_KEY HS_DB_HOST HS_DB_PORT HS_DB_PASSWORD HS_SICHERUNG_KENNWORT)
 
 hilfe() {
@@ -23,6 +24,7 @@ Aufruf:
   ./install.sh --neu-einrichten     alle Angaben erneut abfragen, Daten bleiben erhalten
   ./install.sh --deinstallieren     Anwendung entfernen, Daten bleiben erhalten
   ./install.sh --deinstallieren --mit-daten   auch alle Daten endgültig löschen
+  ./install.sh --mail-pruefen       DNS-Einträge für den eigenen Mailserver zeigen, prüfen und Fehler beim Versand nennen
   --ja                              Rückfragen mit Ja beantworten
 
 Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
@@ -36,6 +38,8 @@ Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
   HS_MAIL_ABSENDER  z. B. register@example.de
   HS_MAIL_HOST, HS_MAIL_PORT, HS_MAIL_USER, HS_MAIL_PASSWORD
   HS_MAIL_TLS       starttls | tls | ohne
+  HS_MAIL_ZIELE     bei HS_MAIL=eigen: fester Mailserver für einzelne Empfängerdomains ohne MX-Eintrag,
+                    z. B. example.de=mail.hoster.example,example.org=192.0.2.5
   HS_ADMIN_EMAIL, HS_ADMIN_VORNAME, HS_ADMIN_NACHNAME, HS_ADMIN_KENNZIFFER   erster Administrator
   HS_FAKTOR_PFLICHT keine | admin_auditor | alle (zweiter Faktor bei der Anmeldung)
   HS_SICHERUNG      ja | nein (tägliche Datensicherung)
@@ -129,6 +133,9 @@ pruefe() {
     HS_MAIL_ABSENDER|HS_TESTMAIL_AN|HS_ADMIN_EMAIL) [[ "$wert" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "Das ist keine gültige E-Mail-Adresse."; return 1; } ;;
     HS_MAIL_USER|HS_MAIL_PASSWORD) [[ "$wert" != *[!\ -~]* ]] || { echo "Umlaute und andere Sonderzeichen außerhalb von ASCII sind hier nicht möglich."; return 1; } ;;
     HS_PROXY_IP) [[ "$wert" =~ ^[0-9A-Fa-f.:/]+(,[0-9A-Fa-f.:/]+)*$ ]] || { echo "Bitte IP-Adressen ohne Leerzeichen angeben, mehrere mit Komma getrennt."; return 1; } ;;
+    HS_MAIL_ZIELE)
+      local paar='[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?=[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?'
+      [[ "$wert" =~ ^$paar(,$paar)*$ ]] || { echo "Bitte in der Form example.de=mail.hoster.example angeben, mehrere mit Komma und ohne Leerzeichen."; return 1; } ;;
     HS_TLS_CERT|HS_TLS_KEY) [[ "$wert" == /* && -r "$wert" && -f "$wert" ]] || { echo "Bitte den vollständigen Pfad einer lesbaren Datei angeben."; return 1; } ;;
   esac
 }
@@ -242,6 +249,7 @@ angaben_erfassen() {
   else
     frage HS_MAIL_ABSENDER "Absenderadresse" "register@$HS_HOSTNAME"
   fi
+  HS_MAIL_ZIELE=''
   if [ "$HS_MAIL" = extern ]; then
     # Werte eines vorherigen eigenen Mailservers taugen nicht als Vorschlag.
     if [ "${GESPEICHERT[HS_MAIL]-}" != extern ]; then
@@ -260,6 +268,16 @@ angaben_erfassen() {
   else
     HS_MAIL_PORT=25 HS_MAIL_USER='' HS_MAIL_PASSWORD='' HS_MAIL_TLS=ohne
     if [ "$HS_ART" = docker ]; then HS_MAIL_HOST=mail; else HS_MAIL_HOST=127.0.0.1; fi
+    local ziele=''
+    # Eine von Hand angelegte Liste gilt weiter.
+    if [ "$HS_ART" = linux ] && [ -r "$MAIL_ZIELE" ]; then
+      ziele=$(sed -nE 's/^([A-Za-z0-9.-]+)[[:space:]]+smtp:\[?([A-Za-z0-9.-]+)\]?(:[0-9]+)?[[:space:]]*$/\1=\2\3/p' "$MAIL_ZIELE" | paste -sd, -)
+      [ -z "$ziele" ] || [ -n "${GESPEICHERT[HS_MAIL_ZIELE]+x}" ] || GESPEICHERT[HS_MAIL_ZIELE]=$ziele
+    fi
+    if interaktiv && { [ "$NEU" = 1 ] || [ -z "${GESPEICHERT[HS_MAIL_ZIELE]+x}" ]; } && [ -z "${VORGABE[HS_MAIL_ZIELE]+x}" ]; then
+      echo "Hat die Domain eines Empfängers keinen MX-Eintrag, kommen E-Mails dort nur mit einem fest angegebenen Mailserver an."
+    fi
+    frage HS_MAIL_ZIELE "Feste Mailserver, z. B. example.de=mail.hoster.example (leer = keine)" ''
   fi
 
   HS_SECRET_KEY=${GESPEICHERT[HS_SECRET_KEY]:-$(zufall)}
@@ -310,7 +328,7 @@ ports_pruefen() {
   fi
   if [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ && ! "${GESPEICHERT[HS_ZERTIFIKAT]-}" =~ ^(auto|eigen)$ ]]; then
     for port in 80 443; do
-      ! port_belegt $port || fehler "Port $port ist schon belegt. Läuft hier ein Webserver, wähle HS_ZERTIFIKAT=proxy."
+      ! port_belegt $port || fehler "Port $port ist schon belegt ($(port_nutzer $port | grep . || echo "Programm unbekannt")). Läuft hier ein Webserver, wähle HS_ZERTIFIKAT=proxy."
     done
   fi
 }
@@ -321,41 +339,27 @@ hostname_pruefen() {
   fi
 }
 
-# mailhinweise SCHLUESSEL: zeigt die DNS-Einträge für den eigenen Mailserver
-mailhinweise() {
-  local domain=${HS_MAIL_ABSENDER##*@} adresse rueckwaerts
-  meldung "DNS-Einträge für den eigenen Mailserver"
-  cat <<DNS
-Ohne diese Einträge landen E-Mails im Spam oder werden abgewiesen. Bitte beim DNS-Anbieter
-von $domain als TXT-Einträge anlegen:
-
-  Name: $domain
-  Wert: v=spf1 a:$HS_HOSTNAME ~all
-        (Gibt es dort schon einen SPF-Eintrag, darin nur a:$HS_HOSTNAME ergänzen.)
-
-  Name: hagensicher._domainkey.$domain
-  Wert: $1
-
-  Name: _dmarc.$domain
-  Wert: v=DMARC1; p=none
-        (Einen vorhandenen DMARC-Eintrag unverändert lassen.)
-
-DNS
-  if ! timeout 8 bash -c 'exec 3<>/dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null; then
-    warnung "Der ausgehende Port 25 scheint gesperrt zu sein. Bitte beim Anbieter freischalten lassen oder einen externen Mailserver verwenden."
+# Zeigt und prüft die DNS-Einträge für den eigenen Mailserver und nennt Nachrichten, die nicht zugestellt wurden.
+mail_pruefen() {
+  if [ "$HS_MAIL" != eigen ]; then leise "$@" mail_hinweise; return; fi
+  local ergebnis
+  local ausfuehren=(bash) skript=installation/mail/pruefen.sh protokoll
+  if [ "$HS_ART" = docker ]; then ausfuehren=(docker compose exec -T mail bash) skript=/usr/local/bin/pruefen.sh; fi
+  meldung "Eigener Mailserver (jederzeit mit ./install.sh --mail-pruefen)"
+  ergebnis=$("${ausfuehren[@]}" "$skript" "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim </dev/null) \
+    || warnung "Die Prüfung ließ sich nicht ausführen."
+  printf '%s\n' "$ergebnis"
+  # Ohne die wartenden Nachrichten, weil darin Adressen von Empfängern stehen.
+  "$@" mail_hinweise <<< "${ergebnis%%Wartende Nachrichten*}" >/dev/null 2>&1 \
+    || warnung "Die DNS-Einträge ließen sich nicht in die Verwaltung übernehmen."
+  if [ "$HS_ART" = docker ]; then
+    protokoll=$(docker compose logs --no-log-prefix --tail 2000 mail 2>/dev/null || true)
+  else
+    protokoll=$(journalctl -t postfix/smtp -n 2000 --no-pager -o cat 2>/dev/null || true)
   fi
-  adresse=$(getent ahostsv4 "$HS_HOSTNAME" | awk 'NR==1{print $1}' || true)
-  if [ -n "$adresse" ]; then
-    rueckwaerts=$(getent hosts "$adresse" | awk 'NR==1{print $2}' || true)
-    if [ "$rueckwaerts" != "$HS_HOSTNAME" ]; then
-      warnung "Der Reverse-DNS-Eintrag von $adresse zeigt nicht auf $HS_HOSTNAME. Viele Empfänger lehnen E-Mails dann ab."
-    fi
-  fi
+  protokoll=$(grep 'status=bounced' <<< "$protokoll" | sed -E 's/.*(to=<[^>]*>).*status=bounced/  \1/' | tail -n 5 || true)
+  [ -z "$protokoll" ] || printf 'Zuletzt endgültig abgelehnt:\n%s\n' "$protokoll"
 }
-
-# Macht aus der Ausgabe von opendkim-genkey den reinen Wert des TXT-Eintrags.
-dkim_wert() { grep -o '"[^"]*"' | tr -d '"\n'; }
-
 testmail() {
   local HS_TESTMAIL_AN=''
   frage HS_TESTMAIL_AN "Testnachricht senden an (leer = keine)" ''
@@ -502,9 +506,7 @@ docker_installieren() {
     fehler "Mindestens ein Dienst startet nicht."
   fi
 
-  if [ "$HS_MAIL" = eigen ]; then
-    mailhinweise "$(docker compose exec -T mail cat "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt" | dkim_wert)"
-  fi
+  mail_pruefen docker_manage
   verwaltung_einrichten docker_manage
   abgeschlossen
   docker rmi hagensicher-web:vorher >/dev/null 2>&1 || true
@@ -571,7 +573,7 @@ mailserver_pruefen() {
 linux_pakete() {
   local pakete=(python3 python3-venv postgresql postgresql-client gnupg openssh-client ca-certificates)
   [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ ]] && pakete+=(caddy)
-  [ "$HS_MAIL" = eigen ] && pakete+=(postfix opendkim opendkim-tools)
+  [ "$HS_MAIL" = eigen ] && pakete+=(postfix opendkim opendkim-tools bind9-dnsutils)
   local fehlend=() paket
   for paket in "${pakete[@]}"; do
     paket_da "$paket" || fehlend+=("$paket")
@@ -654,13 +656,15 @@ linux_mailserver() {
     : > /etc/postfix/main.cf
     touch "$MAIL_MARKE"
   fi
-  leise bash installation/mail/einrichten.sh "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim lokal
+  leise bash installation/mail/einrichten.sh "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim lokal "$HS_MAIL_ZIELE"
   leise systemctl enable opendkim postfix
   leise systemctl restart opendkim postfix
+  # Wartende Nachrichten gleich mit den neuen Einstellungen zustellen.
+  postqueue -f >/dev/null 2>&1 || true
 }
 
 BISHER='' NEUE_FASSUNG='' DB_NEU=0
-readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
+readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" "${MAIL_ZIELE#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
   etc/caddy/Caddyfile etc/caddy/hagensicher "${CADDY_KONFIG#/}" usr/local/bin/hagensicher etc/systemd/system/hagensicher.service
   etc/systemd/system/hagensicher.service.d etc/systemd/system/hagensicher-taeglich.service
   etc/systemd/system/hagensicher-taeglich.timer)
@@ -788,7 +792,7 @@ linux_installieren() {
   # Die vorige Fassung bleibt für den Notfall liegen, ältere werden entfernt.
   find "$ZIEL/versionen" -mindepth 1 -maxdepth 1 -type d ! -path "$neu" ! -path "${bisher:-$neu}" -exec rm -rf {} +
 
-  if [ "$HS_MAIL" = eigen ]; then mailhinweise "$(dkim_wert < "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt")"; fi
+  mail_pruefen hagensicher
   verwaltung_einrichten hagensicher
   abgeschlossen
   rm -f /var/backups/hagensicher/vor-aktualisierung.dump
@@ -844,7 +848,7 @@ linux_deinstallieren() {
     pg -c 'DROP DATABASE IF EXISTS hagensicher'
     pg -c 'DROP ROLE IF EXISTS hagensicher'
     if [ -f "$MAIL_MARKE" ]; then
-      rm -rf /etc/dkim
+      rm -rf /etc/dkim "$MAIL_ZIELE"
       if [ -e "$POSTFIX_ALT" ]; then
         mv "$POSTFIX_ALT" /etc/postfix/main.cf
         systemctl enable --now postfix >/dev/null 2>&1 || true
@@ -865,6 +869,7 @@ for argument in "$@"; do
     --hilfe|-h|--help) hilfe; exit 0 ;;
     --neu-einrichten) NEU=1 ;;
     --deinstallieren) AKTION=deinstallieren ;;
+    --mail-pruefen) AKTION=mail ;;
     --mit-daten) MIT_DATEN=1 ;;
     --ja) JA=1 ;;
     *) hilfe >&2; fehler "Unbekannte Angabe: $argument" ;;
@@ -900,6 +905,13 @@ if [ "$AKTION" = deinstallieren ]; then
   bestaetigen "$text" || fehler "Abgebrochen, es wurde nichts verändert."
   "${VORHANDEN}_deinstallieren"
   meldung "HagenSicher wurde entfernt."
+  exit 0
+fi
+
+if [ "$AKTION" = mail ]; then
+  [ "${GESPEICHERT[HS_MAIL]-}" = eigen ] || fehler "Hier ist kein eigener Mailserver eingerichtet."
+  HS_ART=$VORHANDEN HS_MAIL=eigen HS_HOSTNAME=${GESPEICHERT[HS_HOSTNAME]} HS_MAIL_ABSENDER=${GESPEICHERT[HS_MAIL_ABSENDER]}
+  if [ "$HS_ART" = docker ]; then mail_pruefen docker_manage; else mail_pruefen hagensicher; fi
   exit 0
 fi
 

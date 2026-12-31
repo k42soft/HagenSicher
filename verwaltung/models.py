@@ -71,6 +71,8 @@ class Einstellungen(models.Model):
             )
         ],
     )
+    # Öffentliche DNS-Einträge für den eigenen Mailserver, gesetzt mit mail_hinweise.
+    mail_dns = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
         constraints = [

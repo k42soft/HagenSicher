@@ -87,6 +87,7 @@ def einstellungen(request):
         {
             "formular": formular,
             "zustand": uebersicht(),
+            "mail_dns": aktuell.mail_dns,
             "ssh_schluessel": oeffentlicher_schluessel(),
         },
     )

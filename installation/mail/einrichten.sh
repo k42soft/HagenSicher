@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Richtet Postfix und OpenDKIM als reinen Versandserver ein.
 # Wird im Mail-Container und bei der direkten Installation verwendet.
-#   einrichten.sh HOSTNAME DOMAIN SCHLUESSELORDNER container|lokal
+#   einrichten.sh HOSTNAME DOMAIN SCHLUESSELORDNER container|lokal [ZIELE]
+# ZIELE: feste Mailserver je Empfängerdomain, z. B. example.de=mail.hoster.example,example.org=192.0.2.5
 set -euo pipefail
-hostname=$1 domain=$2 ordner=$3 umgebung=$4
+hostname=$1 domain=$2 ordner=$3 umgebung=$4 ziele=${5-}
 
 if [ "$umgebung" = container ]; then
   # Der Container veröffentlicht keinen Port. Zugriff hat nur das interne Docker-Netz.
@@ -52,3 +53,13 @@ postconf -e \
   "milter_default_action = tempfail" \
   "smtpd_milters = inet:127.0.0.1:8891" "non_smtpd_milters = inet:127.0.0.1:8891" \
   "compatibility_level = 3.6"
+
+liste=/etc/postfix/hagensicher-ziele
+if [ -n "$ziele" ]; then
+  # Eckige Klammern: Der Server gilt direkt, ohne Suche nach einem MX-Eintrag.
+  tr ',' '\n' <<< "$ziele" | sed -E 's/^([^=]+)=([^:]+)(:([0-9]+))?$/\L\1\E smtp:[\2]:\4/; s/:$/:25/' > "$liste"
+  postconf -e "transport_maps = texthash:$liste"
+elif [ "$(postconf -h transport_maps)" = "texthash:$liste" ]; then
+  postconf -X transport_maps
+  rm -f "$liste"
+fi

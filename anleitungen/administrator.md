@@ -23,6 +23,8 @@ Lege mindestens zwei Administratoren an, damit immer jemand Zugang hat.
 
 Oben unter **Betrieb** steht, ob Löschlauf, Datensicherung, E-Mail-Versand und Zertifikat in Ordnung sind. Bei einer Störung bekommen alle Administratoren nachts eine E-Mail. Ist der E-Mail-Versand selbst gestört, siehst du das nur auf dieser Seite. Schau deshalb ab und zu nach.
 
+Verschickt HagenSicher E-Mails über den eigenen Mailserver, stehen dort auch die nötigen **DNS-Einträge** mit Knöpfen zum Kopieren.
+
 ## Datensicherung
 
 1. Setze unter **Einstellungen** den Haken bei **Tägliche Datensicherung**.

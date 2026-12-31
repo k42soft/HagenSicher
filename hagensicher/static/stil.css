@@ -120,3 +120,10 @@ main > .filter { max-width: none; display: grid; grid-template-columns: repeat(a
 }
 
 .gestoert { color: var(--rot); }
+
+.kopiere { max-width: 36rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--linie-zart); }
+.kopiere > div { display: flex; gap: 0.5rem; align-items: start; margin-bottom: 0.75rem; }
+.kopiere input, .kopiere textarea { flex: 1; font-family: ui-monospace, monospace; font-size: 0.9375rem; }
+.kopiere button { margin: 0; min-width: 7rem; padding-inline: 0.5rem; }
+details { max-width: 36rem; }
+summary { padding: 0.5rem 0; cursor: pointer; }
