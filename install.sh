@@ -660,7 +660,7 @@ linux_mailserver() {
 }
 
 BISHER='' NEUE_FASSUNG='' DB_NEU=0
-readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf etc/opendkim.conf etc/opendkim.hagensicher.netze
+readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
   etc/caddy/Caddyfile etc/caddy/hagensicher "${CADDY_KONFIG#/}" usr/local/bin/hagensicher etc/systemd/system/hagensicher.service
   etc/systemd/system/hagensicher.service.d etc/systemd/system/hagensicher-taeglich.service
   etc/systemd/system/hagensicher-taeglich.timer)
@@ -687,9 +687,13 @@ linux_zuruecknehmen() {
   if [ "$DB_NEU" = 1 ]; then pg -c 'DROP DATABASE IF EXISTS hagensicher' && pg -c 'DROP ROLE IF EXISTS hagensicher'; fi
   # Der Eintrag im Caddyfile muss auch dann weg, wenn Caddy erst jetzt installiert wurde.
   [ ! -f /etc/caddy/Caddyfile ] || sed -i "\|^import $CADDY_KONFIG\$|d" /etc/caddy/Caddyfile
+  # Dateien aus neu installierten Paketen dürfen nicht fehlen, sonst scheitert der nächste Versuch.
+  if ! grep -qxF etc/postfix/main.cf "$VORHER/liste" && [ -e /etc/postfix/main.cf ]; then
+    if [ -e "$POSTFIX_ALT" ]; then mv "$POSTFIX_ALT" /etc/postfix/main.cf; else : > /etc/postfix/main.cf; fi
+  fi
+  if ! grep -qxF etc/opendkim.conf "$VORHER/liste" && [ -e /etc/opendkim.conf ]; then : > /etc/opendkim.conf; fi
   for pfad in "${GEMERKT[@]}" var/lib/hagensicher var/backups/hagensicher; do
-    # Dateien aus Paketen bleiben liegen, sonst fehlen sie beim nächsten Versuch.
-    [[ "$pfad" =~ ^etc/(caddy/Caddyfile|opendkim.conf)$ ]] || grep -qxF "$pfad" "$VORHER/liste" || rm -rf "/${pfad:?}"
+    [[ "$pfad" =~ ^etc/(caddy/Caddyfile|opendkim.conf|postfix/main.cf)$ ]] || grep -qxF "$pfad" "$VORHER/liste" || rm -rf "/${pfad:?}"
   done
   tar -C / -xpf "$VORHER/dateien.tar"
   [ -z "$NEUE_FASSUNG" ] || rm -rf "$NEUE_FASSUNG"
