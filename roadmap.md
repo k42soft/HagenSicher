@@ -9,7 +9,7 @@ Die einzelnen Arbeitsschritte stehen im [Umsetzungsplan](umsetzungsplan.md).
 ## Fortschritt
 
 <!-- fortschritt:anfang -->
-Stand 30.12.2026: 33 von 33 Arbeitspaketen sind fertig.
+Stand 31.12.2026: 34 von 34 Arbeitspaketen sind fertig.
 
 | Phase | Fertig | Stand |
 |---|---|---|
@@ -18,7 +18,7 @@ Stand 30.12.2026: 33 von 33 Arbeitspaketen sind fertig.
 | 1b: Anmeldung, Benutzer und Rollen | 8 von 8 | fertig |
 | 2: Personen erfassen | 4 von 4 | fertig |
 | 3: Abfrage und Audit | 6 von 6 | fertig |
-| 4: Einstellungen und Speicherfristen | 3 von 3 | fertig |
+| 4: Einstellungen und Speicherfristen | 4 von 4 | fertig |
 | 5: Sicherheit und Betrieb | 4 von 4 | fertig |
 <!-- fortschritt:ende -->
 
@@ -118,6 +118,7 @@ Diese Punkte sind nicht ausdrücklich vorgegeben. Sie gelten, solange nichts and
 - **Orgakennziffer:** Sie gehört zu genau einer Person und kennzeichnet, wer erfasst, geändert oder abgefragt hat. Administratoren tragen sie als Text ein. Die Anwendung lehnt eine bereits vergebene Kennziffer ab und vergibt sie auch nach dem Löschen eines Kontos nicht neu.
 - **Passwort zurücksetzen:** Nur per E-Mail. Für Notfälle gibt es einen Befehl direkt auf dem Server. Ändert ein Administrator die E-Mail-Adresse eines Kontos, wird die alte Adresse benachrichtigt und die Änderung protokolliert, damit niemand unbemerkt ein Konto übernimmt.
 - **Keine Selbstregistrierung:** Neue Konten legt nur ein Administrator an. Die Person setzt ihr Passwort über einen Link per E-Mail.
+- **Gestaltung:** Startseite und Einstellungen bestehen aus Kacheln. Primär-, Sekundär- und Akzentfarbe sowie das Logo der Organisation (SVG oder PNG) stellen Administratoren in der Verwaltung ein, jede Änderung wird protokolliert. Schriften und Schaltflächen bleiben bei jeder Farbwahl lesbar.
 - **Sprache:** Die Oberfläche ist deutsch und auch auf dem Smartphone nutzbar.
 
 ## Phasen

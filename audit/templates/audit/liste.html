@@ -8,14 +8,14 @@
 </form>
 <p class="leise">{{ seite.paginator.count }} Einträge{% if seite.paginator.num_pages > 1 %}, Seite {{ seite.number }} von {{ seite.paginator.num_pages }}{% endif %}</p>
 {% if seite.object_list %}
-<table class="stapel">
+<div class="karte"><table class="stapel">
 <thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Aktion</th><th>Einzelheiten</th></tr></thead>
 <tbody>{% for e in seite %}<tr>
 <td data-l="Zeitpunkt">{{ e.zeitpunkt|date:"d.m.Y H:i:s" }}</td>
 <td data-l="Benutzer">{% if e.benutzer %}{{ e.benutzer }}<br><span class="leise">{{ e.orgakennziffer }}</span>{% elif e.orgakennziffer %}Gelöschtes Konto<br><span class="leise">{{ e.orgakennziffer }}</span>{% else %}–{% endif %}</td>
 <td data-l="Aktion">{{ e.get_art_display }}</td>
 <td data-l="Einzelheiten">{% for name, wert in e.zeilen %}<div><span class="leise">{{ name }}:</span> {{ wert }}</div>{% endfor %}{% if e.grund %}<div><span class="leise">Grund:</span> {{ e.grund }}</div>{% endif %}</td>
-</tr>{% endfor %}</tbody></table>
+</tr>{% endfor %}</tbody></table></div>
 <p class="aktionen">{% if seite.has_previous %}<a href="?{% if filter %}{{ filter }}&amp;{% endif %}seite={{ seite.previous_page_number }}">Neuere</a>{% endif %}
 {% if seite.has_next %}<a href="?{% if filter %}{{ filter }}&amp;{% endif %}seite={{ seite.next_page_number }}">Ältere</a>{% endif %}</p>
 {% else %}<p>Keine Einträge zu diesem Filter.</p>{% endif %}

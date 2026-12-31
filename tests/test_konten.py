@@ -38,9 +38,19 @@ RECHTE = {
     "eintrag_aendern": {"benutzer"},
     "eintrag_loeschen": {"benutzer"},
     "einstellungen": {"admin"},
+    "einstellungen_bereich": {"admin"},
+    "logo_aendern": {"admin"},
     "audit": {"auditor"},
 }
-OEFFENTLICH = {"zustand", "anmelden", "anmelden_code", "passwort_vergessen", "passwort_setzen"}
+OEFFENTLICH = {
+    "zustand",
+    "farben",
+    "logo",
+    "anmelden",
+    "anmelden_code",
+    "passwort_vergessen",
+    "passwort_setzen",
+}
 
 
 def test_rechte_jeder_seite():

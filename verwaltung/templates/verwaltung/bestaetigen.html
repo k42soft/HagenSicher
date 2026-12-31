@@ -8,7 +8,7 @@
 <li><strong>{{ betroffen.audit }}</strong> Einträge im Audit</li>
 </ul>
 <p>Abfragen zeigen abgelaufene Personen sofort nicht mehr. Der nächste Löschlauf in der Nacht löscht alle diese Einträge endgültig.</p>
-<form method="post">{% csrf_token %}
+<form method="post" class="ohne-karte">{% csrf_token %}
 {% for feld in formular %}{{ feld.as_hidden }}{% endfor %}
-<button class="gefahr" name="bestaetigt" value="1">Frist verkürzen</button> <a href="{% url 'einstellungen' %}">Abbrechen</a></form>
+<button class="gefahr" name="bestaetigt" value="1">Frist verkürzen</button> <a href="{% url 'einstellungen_bereich' bereich %}">Abbrechen</a></form>
 {% endblock %}

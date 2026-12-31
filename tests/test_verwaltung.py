@@ -2,6 +2,7 @@ import datetime
 import getpass
 import io
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -34,7 +35,7 @@ Art = Eintrag.Art
 
 def eingaben(**neu):
     e = Einstellungen.laden()
-    felder = [f.name for f in Einstellungen._meta.fields if f.name != "id"]
+    felder = [f.name for f in Einstellungen._meta.fields if f.editable and f.name != "id"]
     return {**{f: getattr(e, f) for f in felder}, **neu}
 
 
@@ -68,7 +69,7 @@ def test_standard_ist_ein_jahr():
 
 def test_einstellungen_gelten_sofort_und_stehen_im_audit(als):
     admin = als("admin")
-    assert admin.post("/einstellungen/", eingaben(max_treffer=3)).status_code == 302
+    assert admin.post("/einstellungen/abfragen/", eingaben(max_treffer=3)).status_code == 302
     assert Einstellungen.laden().max_treffer == 3
     eintrag = Eintrag.objects.get(art=Art.EINSTELLUNG)
     assert (eintrag.benutzer, eintrag.angaben) == (
@@ -79,10 +80,15 @@ def test_einstellungen_gelten_sofort_und_stehen_im_audit(als):
 
 
 @pytest.mark.parametrize(
-    "falsch", [{"register_frist_tage": 0}, {"audit_frist_tage": 29}, {"passwort_laenge": 4}]
+    ("bereich", "falsch"),
+    [
+        ("speicherfristen", {"register_frist_tage": 0}),
+        ("speicherfristen", {"audit_frist_tage": 29}),
+        ("anmeldung", {"passwort_laenge": 4}),
+    ],
 )
-def test_unsinnige_werte(als, falsch):
-    assert als("admin").post("/einstellungen/", eingaben(**falsch)).status_code == 200
+def test_unsinnige_werte(als, bereich, falsch):
+    assert als("admin").post(f"/einstellungen/{bereich}/", eingaben(**falsch)).status_code == 200
     assert not Eintrag.objects.filter(art=Art.EINSTELLUNG).exists()
 
 
@@ -91,15 +97,21 @@ def test_verkuerzen_warnt_mit_anzahl(als, person):
         person(tage)
     admin = als("admin")
     daten = eingaben(register_frist_tage=30)
-    antwort = admin.post("/einstellungen/", daten)
+    antwort = admin.post("/einstellungen/speicherfristen/", daten)
     assert "<strong>2</strong> Einträge im Personenregister" in antwort.text
     assert Einstellungen.laden().register_frist_tage == 365
-    assert admin.post("/einstellungen/", {**daten, "bestaetigt": "1"}).status_code == 302
+    assert (
+        admin.post("/einstellungen/speicherfristen/", {**daten, "bestaetigt": "1"}).status_code
+        == 302
+    )
     assert Einstellungen.laden().register_frist_tage == 30
     call_command("loeschlauf")
     assert Person.objects.count() == 1
     # Verlängern braucht keine Bestätigung.
-    assert admin.post("/einstellungen/", eingaben(register_frist_tage=60)).status_code == 302
+    assert (
+        admin.post("/einstellungen/speicherfristen/", eingaben(register_frist_tage=60)).status_code
+        == 302
+    )
 
 
 def test_loeschlauf_an_der_grenze(person):
@@ -180,7 +192,9 @@ def test_alte_sicherungen_werden_entfernt(sicherungsordner, tmp_path, monkeypatc
     ],
 )
 def test_sftp_angaben_werden_geprueft(als, falsch):
-    assert als("admin").post("/einstellungen/", eingaben(**falsch)).status_code == 200
+    assert (
+        als("admin").post("/einstellungen/datensicherung/", eingaben(**falsch)).status_code == 200
+    )
     assert Einstellungen.laden().sftp_host == ""
 
 
@@ -387,7 +401,8 @@ def test_stoerung_erscheint_und_geht_per_mail_an_admins(
         call_command("taeglich")
     assert [m.to for m in mail.outbox] == [[admin.benutzer.email]]
     assert "Datensicherung" in mail.outbox[0].body
-    assert "Gestört." in admin.get("/einstellungen/").text
+    assert "Störung" in admin.get("/").text
+    assert ">Gestört<" in admin.get("/einstellungen/").text
 
 
 def test_ausgebliebener_loeschlauf_faellt_auf():
@@ -424,11 +439,25 @@ def test_dns_eintraege_nur_fuer_administratoren(als, monkeypatch):
     )
     monkeypatch.setattr("sys.stdin", io.StringIO(ausgabe))
     call_command("mail_hinweise")
-    seite = als("admin").get("/einstellungen/").text
+    seite = als("admin").get("/einstellungen/email/").text
     assert "hagensicher._domainkey.example.de" in seite
     assert "v=DKIM1; p=ABC" in seite
     assert "DKIM fehlt." in seite
-    assert als("auditor").get("/einstellungen/").status_code == 403
+    assert als("auditor").get("/einstellungen/email/").status_code == 403
     monkeypatch.setattr("sys.stdin", io.StringIO(""))
     call_command("mail_hinweise")
-    assert "DNS-Einträge" not in als("admin").get("/einstellungen/").text
+    admin = als("admin")
+    assert "DNS-Einträge" not in admin.get("/einstellungen/").text
+    assert admin.get("/einstellungen/email/").status_code == 404
+
+
+def test_jede_kachel_fuehrt_zu_einer_seite(als):
+    for rolle, anzahl in (("benutzer", 3), ("auditor", 2), ("admin", 3)):
+        c = als(rolle)
+        ziele = re.findall(r'class="kachel" href="([^"]+)"', c.get("/").text)
+        assert len(ziele) == anzahl
+        assert all(c.get(z).status_code == 200 for z in ziele)
+    bereiche = re.findall(r'class="kachel" href="([^"]+)"', c.get("/einstellungen/").text)
+    assert len(bereiche) == 5
+    assert all(c.get(b).status_code == 200 for b in bereiche)
+    assert c.get("/einstellungen/unbekannt/").status_code == 404

@@ -1,13 +1,19 @@
 from django.urls import path, re_path
 
 from audit import views as audit
-from hagensicher.views import zustand
+from hagensicher.views import farben, zustand
 from konten import views as konten
 from register import views as register
 from verwaltung import views as verwaltung
 
 urlpatterns = [
     path("zustand/", zustand, name="zustand"),
+    re_path(
+        r"^farben/([0-9A-F]{6})-([0-9A-F]{6})-([0-9A-F]{6})\.css$",
+        farben,
+        name="farben",
+    ),
+    re_path(r"^logo/([0-9a-f]{16}\.(?:svg|png))$", verwaltung.logo, name="logo"),
     path("", konten.startseite, name="startseite"),
     path("anmelden/", konten.anmelden, name="anmelden"),
     path("anmelden/code/", konten.anmelden_code, name="anmelden_code"),
@@ -38,6 +44,12 @@ urlpatterns = [
     path("eintrag/<int:pk>/aendern/", register.aendern, name="eintrag_aendern"),
     path("eintrag/<int:pk>/loeschen/", register.loeschen, name="eintrag_loeschen"),
     path("einstellungen/", verwaltung.einstellungen, name="einstellungen"),
+    path("einstellungen/logo/", verwaltung.logo_aendern, name="logo_aendern"),
+    path(
+        "einstellungen/<slug:bereich>/",
+        verwaltung.einstellungen_bereich,
+        name="einstellungen_bereich",
+    ),
     path("audit/", audit.liste, name="audit"),
 ]
 
