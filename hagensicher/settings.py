@@ -138,6 +138,11 @@ EMAIL_USE_SSL = os.environ.get("HS_MAIL_TLS") == "tls"
 EMAIL_TIMEOUT = 15
 DEFAULT_FROM_EMAIL = os.environ.get("HS_MAIL_ABSENDER") or "hagensicher@localhost"
 
+# Bei der direkten Installation aktualisiert ein eigener Dienst mit root-Rechten die Anwendung.
+UPDATER = os.environ.get("HS_ART") == "linux"
+UPDATER_AUFTRAG = "/var/lib/hagensicher/aktualisierung"
+UPDATER_STAND = "/var/lib/hagensicher-aktualisierung/stand"
+
 # Das Kennwort steht nur in der Konfiguration auf dem Server, nie in der Verwaltung.
 SICHERUNG_ORDNER = os.environ.get("HS_SICHERUNG_ORDNER") or "/var/lib/hagensicher/sicherungen"
 SICHERUNG_KENNWORT = os.environ.get("HS_SICHERUNG_KENNWORT", "")

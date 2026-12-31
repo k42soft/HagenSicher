@@ -25,6 +25,12 @@ Oben unter **Betrieb** steht, ob Löschlauf, Datensicherung, E-Mail-Versand und 
 
 Verschickt HagenSicher E-Mails über den eigenen Mailserver, stehen dort auch die nötigen **DNS-Einträge** mit Knöpfen zum Kopieren.
 
+## Aktualisierung
+
+Unter **Einstellungen → Anwendung aktualisieren** siehst du die installierte Fassung. **Jetzt aktualisieren** holt die neueste Fassung von GitHub und installiert sie. Das dauert meist wenige Minuten, zwischendurch ist die Anwendung kurz nicht erreichbar. Daten und Einstellungen bleiben erhalten. Schlägt etwas fehl, gilt wieder die vorherige Fassung und die Seite nennt den Grund.
+
+Bei der Installation mit Docker zeigt die Seite stattdessen den Befehl für den Server.
+
 ## Datensicherung
 
 1. Setze unter **Einstellungen** den Haken bei **Tägliche Datensicherung**.

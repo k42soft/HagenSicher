@@ -239,6 +239,55 @@ pruefe "Vorherige Angaben gelten wieder" sha256sum --check --quiet "$arbeit/summ
 pruefe "Bisherige Fassung läuft wieder" https_ok
 pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
 
+if [ "$art" = linux ]; then
+  schritt "Aktualisierung aus der Verwaltung"
+  # Ein eigener Ursprung ersetzt GitHub. Der Updater braucht einen Ordner, der root gehört.
+  ursprung=$arbeit/ursprung quelle=$arbeit/quelle
+  cp -R . "$ursprung"
+  chown -R root:root "$ursprung"
+  gitu() { git -C "$ursprung" -c user.name=Test -c user.email=test@example.com "$@"; }
+  gitu checkout -q -B main
+  gitu add -A
+  gitu commit -q --allow-empty -m "Stand der Prüfung"
+  git clone -q "$ursprung" "$quelle"
+  (cd "$quelle" && installiere)
+  stand=/var/lib/hagensicher-aktualisierung/stand
+  fassung() { cut -d' ' -f1 /opt/hagensicher/aktuell/FASSUNG; }
+  # Legt den Auftrag mit den Rechten der Anwendung ab und wartet auf das Ergebnis.
+  auftrag() {
+    rm -f "$stand"
+    runuser -u hagensicher -- touch "/var/lib/hagensicher/aktualisierung.$1"
+    for _ in $(seq 300); do
+      if [ -e "$stand" ] && ! grep -q '^zustand=laeuft' "$stand"; then break; fi
+      sleep 1
+    done
+    cat "$stand"
+  }
+  alt=$(fassung)
+  auftrag pruefen
+  pruefe "Aktuelle Fassung wird erkannt" grep -q '^zustand=aktuell' "$stand"
+  gitu commit -q --allow-empty -m "Neue Fassung"
+  neu=$(gitu rev-parse HEAD)
+  auftrag pruefen
+  pruefe "Neue Fassung wird gefunden" grep -q '^zustand=neu' "$stand"
+  pruefe "Suchen allein ändert nichts" test "$(fassung)" = "$alt"
+  auftrag starten
+  pruefe "Aktualisierung gelingt" grep -q '^zustand=fertig' "$stand"
+  pruefe "Neue Fassung ist installiert" test "$(fassung)" = "$neu"
+  pruefe "Anwendung läuft" https_ok
+  pruefe "Konfiguration unverändert" sha256sum --check --quiet "$arbeit/summe"
+  pruefe "Kein Auftrag übrig" test -z "$(ls /var/lib/hagensicher/aktualisierung.* 2>/dev/null)"
+  echo 'raise RuntimeError("absichtlicher Fehler")' >> "$ursprung/hagensicher/wsgi.py"
+  gitu commit -q -a -m "Kaputte Fassung"
+  auftrag starten
+  pruefe "Kaputte Fassung wird gemeldet" grep -q '^text=.*startet nicht' "$stand"
+  pruefe "Vorherige Fassung gilt weiter" test "$(fassung)" = "$neu"
+  pruefe "Quelle passt zur laufenden Fassung" test "$(git -C "$quelle" rev-parse HEAD)" = "$neu"
+  pruefe "Anwendung läuft weiter" https_ok
+  pruefe "Updater wartet auf den nächsten Auftrag" systemctl is-active --quiet hagensicher-aktualisieren.path
+  pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
+fi
+
 schritt "Deinstallieren ohne Daten und neu installieren"
 ./install.sh --deinstallieren --ja </dev/null
 if https_ok 2>/dev/null; then echo "Anwendung läuft noch"; exit 1; fi

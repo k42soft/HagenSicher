@@ -20,10 +20,11 @@ class NurVomProxy:
 
 
 class InhaltsRichtlinie:
-    """Erlaubt dem Browser nur eigene Inhalte.."""
+    """Erlaubt dem Browser nur eigene Inhalte."""
 
     WERT = (
-        "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "default-src 'none'; script-src 'self'; connect-src 'self'; "
+        "style-src 'self'; img-src 'self' data:; "
         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     )
 

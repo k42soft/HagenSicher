@@ -38,6 +38,7 @@ urlpatterns = [
     path("eintrag/<int:pk>/aendern/", register.aendern, name="eintrag_aendern"),
     path("eintrag/<int:pk>/loeschen/", register.loeschen, name="eintrag_loeschen"),
     path("einstellungen/", verwaltung.einstellungen, name="einstellungen"),
+    path("einstellungen/aktualisierung/", verwaltung.aktualisierung, name="aktualisierung"),
     path("audit/", audit.liste, name="audit"),
 ]
 

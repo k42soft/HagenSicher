@@ -55,11 +55,11 @@ jobs:
         if: failure()
         run: |
           sudo docker compose --profile caddy --profile mail logs || true
-          sudo journalctl -u hagensicher -u caddy -u postfix -u opendkim -n 200 --no-pager || true
+          sudo journalctl -u hagensicher -u hagensicher-aktualisieren -u caddy -u postfix -u opendkim -n 200 --no-pager || true
 
   skripte:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck -S warning install.sh installation/mail/*.sh installation/hagensicher-befehl tests/installation/pruefen.sh
+      - run: shellcheck -S warning install.sh installation/mail/*.sh installation/hagensicher-befehl installation/hagensicher-aktualisieren tests/installation/pruefen.sh

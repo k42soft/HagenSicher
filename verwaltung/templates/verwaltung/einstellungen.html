@@ -5,6 +5,7 @@
 <h1>Einstellungen</h1>
 <h2>Betrieb</h2>
 <dl>{% for z in zustand %}<dt>{{ z }}</dt><dd>{% if z.in_ordnung %}In Ordnung.{% elif z.in_ordnung is None %}Nicht geprüft.{% else %}<strong class="gestoert">Gestört.</strong>{% endif %} {{ z.text }}{% if z.zeitpunkt %} <span class="leise">({{ z.zeitpunkt|date:"d.m.Y H:i" }})</span>{% endif %}</dd>{% endfor %}</dl>
+<p>Installierte Fassung: {% if fassung %}{{ fassung.zeitpunkt|date:"d.m.Y H:i" }}{% else %}unbekannt{% endif %}. <a href="{% url 'aktualisierung' %}">Anwendung aktualisieren</a></p>
 {% if mail_dns.eintraege %}<h2>DNS-Einträge für E-Mails</h2>
 <p>Lege diese Einträge beim DNS-Anbieter deiner Domain als Typ <strong>TXT</strong> an. Ohne sie weisen viele Anbieter die E-Mails ab. Am wichtigsten ist der erste.</p>
 {% for name, wert in mail_dns.eintraege %}<div class="kopiere">

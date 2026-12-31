@@ -1,0 +1,25 @@
+{% extends "basis.html" %}
+{% load static %}
+{% block titel %}Aktualisierung{% endblock %}
+{% block inhalt %}
+<h1>Aktualisierung</h1>
+<p>Installierte Fassung: {% if fassung %}<strong>{{ fassung.zeitpunkt|date:"d.m.Y H:i" }}</strong> <span class="leise">({{ fassung.kennung|slice:":7" }})</span>{% else %}unbekannt{% endif %}</p>
+{% if not moeglich %}
+<p>Bei der Installation mit Docker startest du die Aktualisierung auf dem Server:</p>
+<p><code>cd /opt/hagensicher-quelle && sudo git pull && sudo ./install.sh</code></p>
+{% else %}
+{% if stand.zustand == "laeuft" %}
+<p class="meldung" role="status" data-laeuft>{{ stand.text }}</p>
+<p>Diese Seite zeigt das Ergebnis von selbst an. Du kannst sie auch schließen, die Aktualisierung läuft auf dem Server weiter.</p>
+<script src="{% static 'warten.js' %}" defer></script>
+{% else %}
+{% if stand %}<p class="meldung {% if stand.zustand == "fehler" %}error{% elif stand.zustand != "neu" %}success{% endif %}" role="status">{{ stand.text }} <span class="leise">({{ stand.zeitpunkt|date:"d.m.Y H:i" }})</span></p>{% endif %}
+{% if stand.zustand == "fehler" %}<p>Das ausführliche Protokoll zeigt auf dem Server: <code>sudo journalctl -u hagensicher-aktualisieren</code></p>{% endif %}
+<p>Der Server holt die neueste Fassung von GitHub und installiert sie. Das dauert meist wenige Minuten, zwischendurch ist die Anwendung kurz nicht erreichbar. Daten und Einstellungen bleiben erhalten. Schlägt etwas fehl, gilt wieder die vorherige Fassung.</p>
+<form method="post">{% csrf_token %}
+<button name="aktion" value="starten">Jetzt aktualisieren</button>
+<button name="aktion" value="pruefen" class="zweitrangig">Nur nach neuer Fassung suchen</button></form>
+{% endif %}
+{% endif %}
+<p><a href="{% url 'einstellungen' %}">Zurück zu den Einstellungen</a></p>
+{% endblock %}

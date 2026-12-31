@@ -37,6 +37,7 @@ RECHTE = {
     "eintrag_aendern": {"benutzer"},
     "eintrag_loeschen": {"benutzer"},
     "einstellungen": {"admin"},
+    "aktualisierung": {"admin"},
     "audit": {"auditor"},
 }
 OEFFENTLICH = {"zustand", "anmelden", "anmelden_code", "passwort_vergessen", "passwort_setzen"}

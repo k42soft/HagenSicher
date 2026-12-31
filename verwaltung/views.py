@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
@@ -6,6 +7,7 @@ from django.views.decorators.http import require_http_methods
 
 from audit.models import Eintrag, protokollieren
 from konten.rechte import Rolle, nur_fuer
+from verwaltung import aktualisierung as updater
 from verwaltung.loeschlauf import abgelaufen
 from verwaltung.models import Einstellungen
 from verwaltung.sicherung import oeffentlicher_schluessel
@@ -87,7 +89,27 @@ def einstellungen(request):
         {
             "formular": formular,
             "zustand": uebersicht(),
+            "fassung": updater.fassung(),
             "mail_dns": aktuell.mail_dns,
             "ssh_schluessel": oeffentlicher_schluessel(),
         },
+    )
+
+
+@nur_fuer(Rolle.ADMIN)
+@require_http_methods(["GET", "HEAD", "POST"])
+def aktualisierung(request):
+    stand = updater.stand() if settings.UPDATER else {}
+    if request.method == "POST":
+        aktion = request.POST.get("aktion")
+        if settings.UPDATER and aktion in updater.AKTIONEN and stand.get("zustand") != "laeuft":
+            if aktion == "starten":
+                bisher = updater.fassung().get("kennung", "")[:7] or "unbekannt"
+                protokollieren(Eintrag.Art.AKTUALISIERUNG, request.user, fassung=bisher)
+            updater.beauftragen(aktion)
+        return redirect("aktualisierung")
+    return render(
+        request,
+        "verwaltung/aktualisierung.html",
+        {"moeglich": settings.UPDATER, "fassung": updater.fassung(), "stand": stand},
     )
