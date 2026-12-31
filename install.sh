@@ -53,7 +53,26 @@ zufall() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 interaktiv() { [ -t 0 ]; }
 
 PROTOKOLL=$(mktemp)
-trap 'rm -f "$PROTOKOLL"' EXIT
+# Ordner mit dem Stand vor der Installation. Solange er gesetzt ist, wird bei einem Fehler alles zurückgenommen.
+VORHER=''
+
+beenden() {
+  local code=$?
+  trap - EXIT
+  trap '' INT TERM
+  if [ -n "$VORHER" ]; then
+    set +e
+    meldung "Fehlgeschlagen. Alle Änderungen werden zurückgenommen"
+    "${HS_ART}_zuruecknehmen"
+    rm -rf "$VORHER"
+  fi
+  rm -f "$PROTOKOLL"
+  exit "$code"
+}
+trap beenden EXIT
+trap 'exit 130' INT TERM
+
+abgeschlossen() { rm -rf "$VORHER"; VORHER=''; }
 
 # Führt einen Befehl ohne Ausgabe aus und zeigt sie nur bei einem Fehler.
 leise() {
@@ -454,16 +473,14 @@ docker_installieren() {
     mv sicherungen/neu.dump sicherungen/vor-aktualisierung.dump
   fi
 
-  meldung "Anwendung bauen"
-  # Erst bauen, dann umstellen: Schlägt der Bau fehl, läuft die bisherige Fassung weiter.
-  local alt=''
-  if [ -f .env ]; then alt=$(mktemp -p . .env.alt.XXXX); cp -p .env "$alt"; fi
-  konfig_schreiben .env
-  if ! docker compose build; then
-    if [ -n "$alt" ]; then mv "$alt" .env; else rm -f .env; fi
-    fehler "Das Bauen ist fehlgeschlagen. Die bisherige Installation ist unverändert."
+  VORHER=$(mktemp -d)
+  if [ -f .env ]; then
+    cp -p .env "$VORHER/.env"
+    docker tag hagensicher-web hagensicher-web:vorher >/dev/null 2>&1 || true
   fi
-  [ -z "$alt" ] || rm -f "$alt"
+  meldung "Anwendung bauen"
+  konfig_schreiben .env
+  docker compose build || fehler "Das Bauen ist fehlgeschlagen."
 
   meldung "Datenbank einrichten"
   leise docker compose up -d --wait db
@@ -483,9 +500,29 @@ docker_installieren() {
     mailhinweise "$(docker compose exec -T mail cat "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt" | dkim_wert)"
   fi
   verwaltung_einrichten docker_manage
+  abgeschlossen
+  docker rmi hagensicher-web:vorher >/dev/null 2>&1 || true
   rm -f sicherungen/vor-aktualisierung.dump
   testmail docker_manage
   abschluss
+}
+
+docker_zuruecknehmen() {
+  if [ ! -f "$VORHER/.env" ]; then
+    # Ohne vorherige .env gab es keine Datenbank, das ist am Anfang geprüft.
+    docker compose --profile caddy --profile mail down -v --remove-orphans >/dev/null 2>&1
+    rm -f .env .env.neu
+    echo "Die Installation ist vollständig zurückgenommen, es sind keine Angaben gespeichert."
+    return
+  fi
+  docker compose --profile caddy --profile mail down >/dev/null 2>&1
+  cp -p "$VORHER/.env" .env
+  docker tag hagensicher-web:vorher hagensicher-web >/dev/null 2>&1 && docker rmi hagensicher-web:vorher >/dev/null 2>&1
+  if docker compose up -d --wait >/dev/null 2>&1; then
+    echo "Es läuft wieder die vorherige Fassung mit den vorherigen Angaben."
+  else
+    echo "Die vorherigen Angaben gelten wieder. Auch damit startet die Anwendung nicht, wie schon vor diesem Aufruf."
+  fi
 }
 
 docker_deinstallieren() {
@@ -560,7 +597,7 @@ linux_datenbank() {
   # Über die Standardeingabe, damit das Passwort nicht in der Prozessliste steht.
   pg <<<"ALTER ROLE hagensicher PASSWORD '$HS_DB_PASSWORD'"
   [ "$(pg -c "SELECT 1 FROM pg_database WHERE datname='hagensicher'")" = 1 ] \
-    || pg -c "CREATE DATABASE hagensicher OWNER hagensicher TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'"
+    || { DB_NEU=1; pg -c "CREATE DATABASE hagensicher OWNER hagensicher TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'"; }
 }
 
 linux_caddy() {
@@ -578,6 +615,8 @@ linux_caddy() {
     -e 's|/zertifikat/|/etc/caddy/hagensicher/|g' "installation/caddy/$HS_ZERTIFIKAT.Caddyfile" > "$CADDY_KONFIG"
   grep -qxF "import $CADDY_KONFIG" /etc/caddy/Caddyfile || printf '\nimport %s\n' "$CADDY_KONFIG" >> /etc/caddy/Caddyfile
   leise caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+  # Lief Caddy vorher nicht, gehört er zu HagenSicher und wird später wieder abgeschaltet.
+  if ! systemctl is-active -q caddy; then touch "$CADDY_MARKE"; fi
   leise systemctl enable caddy
   if ! systemctl restart caddy; then
     journalctl -u caddy -n 5 --no-pager >&2 || true
@@ -614,6 +653,71 @@ linux_mailserver() {
   leise systemctl restart opendkim postfix
 }
 
+BISHER='' NEUE_FASSUNG='' DB_NEU=0
+readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf etc/opendkim.conf etc/opendkim.hagensicher.netze
+  etc/caddy/Caddyfile etc/caddy/hagensicher "${CADDY_KONFIG#/}" usr/local/bin/hagensicher etc/systemd/system/hagensicher.service
+  etc/systemd/system/hagensicher.service.d etc/systemd/system/hagensicher-taeglich.service
+  etc/systemd/system/hagensicher-taeglich.timer)
+
+linux_stand_merken() {
+  local pfad dienst
+  BISHER=$(readlink -f "$ZIEL/aktuell" 2>/dev/null || true)
+  [ -d "$BISHER" ] || BISHER=''
+  VORHER=$(mktemp -d)
+  for pfad in "${GEMERKT[@]}" var/lib/hagensicher var/backups/hagensicher; do
+    [ ! -e "/$pfad" ] || echo "$pfad" >> "$VORHER/liste"
+  done
+  touch "$VORHER/liste"
+  grep -v '^var/' "$VORHER/liste" | tar -C / -cpf "$VORHER/dateien.tar" -T -
+  for dienst in postfix opendkim caddy; do
+    ! systemctl is-active -q "$dienst" || echo "$dienst" >> "$VORHER/dienste"
+  done
+}
+
+linux_zuruecknehmen() {
+  local pfad dienst
+  systemctl stop hagensicher hagensicher-taeglich.timer >/dev/null 2>&1
+  if [ "$DB_NEU" = 1 ]; then pg -c 'DROP DATABASE IF EXISTS hagensicher' && pg -c 'DROP ROLE IF EXISTS hagensicher'; fi
+  # Der Eintrag im Caddyfile muss auch dann weg, wenn Caddy erst jetzt installiert wurde.
+  [ ! -f /etc/caddy/Caddyfile ] || sed -i "\|^import $CADDY_KONFIG\$|d" /etc/caddy/Caddyfile
+  for pfad in "${GEMERKT[@]}" var/lib/hagensicher var/backups/hagensicher; do
+    # Dateien aus Paketen bleiben liegen, sonst fehlen sie beim nächsten Versuch.
+    [[ "$pfad" =~ ^etc/(caddy/Caddyfile|opendkim.conf)$ ]] || grep -qxF "$pfad" "$VORHER/liste" || rm -rf "/${pfad:?}"
+  done
+  tar -C / -xpf "$VORHER/dateien.tar"
+  [ -z "$NEUE_FASSUNG" ] || rm -rf "$NEUE_FASSUNG"
+  systemctl daemon-reload
+  for dienst in opendkim postfix caddy; do
+    if grep -qx "$dienst" "$VORHER/dienste" 2>/dev/null; then
+      systemctl enable "$dienst" >/dev/null 2>&1
+      systemctl restart "$dienst" >/dev/null 2>&1
+    else
+      systemctl disable --now "$dienst" >/dev/null 2>&1
+    fi
+  done
+  if [ -z "$BISHER" ]; then
+    systemctl disable hagensicher hagensicher-taeglich.timer >/dev/null 2>&1
+    rm -f /etc/systemd/system/*.wants/hagensicher{.service,-taeglich.timer}
+    rm -rf "$ZIEL"
+    if [ ! -e "$LINUX_KONFIG" ]; then
+      userdel hagensicher 2>/dev/null
+      echo "Die Installation ist vollständig zurückgenommen, es sind keine Angaben gespeichert. Installierte Systempakete bleiben erhalten."
+    fi
+    return
+  fi
+  ln -sfn "$BISHER" "$ZIEL/aktuell"
+  systemctl enable --now hagensicher-taeglich.timer >/dev/null 2>&1
+  systemctl enable hagensicher >/dev/null 2>&1
+  systemctl restart hagensicher >/dev/null 2>&1
+  local HS_PORT
+  HS_PORT=$(wert_aus "$LINUX_KONFIG" HS_PORT)
+  if linux_erreichbar; then
+    echo "Es läuft wieder die vorherige Fassung mit den vorherigen Angaben."
+  else
+    echo "Die vorherigen Angaben gelten wieder. Auch damit startet die Anwendung nicht, wie schon vor diesem Aufruf."
+  fi
+}
+
 linux_installieren() {
   [ "$(id -u)" = 0 ] || fehler "Die direkte Installation braucht root-Rechte: sudo ./install.sh"
   system_erkennen || fehler "Die direkte Installation unterstützt Debian ab 12 und Ubuntu ab 24.04. Auf anderen Systemen bitte Docker verwenden."
@@ -621,6 +725,7 @@ linux_installieren() {
   ports_pruefen
   hostname_pruefen
   mailserver_pruefen
+  linux_stand_merken
   linux_pakete
 
   id hagensicher >/dev/null 2>&1 \
@@ -629,11 +734,9 @@ linux_installieren() {
   install -d -m 0700 -o hagensicher -g hagensicher /var/lib/hagensicher /var/lib/hagensicher/sicherungen
 
   meldung "Anwendung vorbereiten"
-  local neu bisher='' version
-  bisher=$(readlink -f "$ZIEL/aktuell" 2>/dev/null || true)
-  [ -d "$bisher" ] || bisher=''
+  local neu bisher=$BISHER version
   version=$(date +%Y%m%d-%H%M%S)
-  neu="$ZIEL/versionen/$version"
+  neu="$ZIEL/versionen/$version" NEUE_FASSUNG="$ZIEL/versionen/$version"
   mkdir "$neu"
   cp -R manage.py pyproject.toml uv.lock hagensicher konten audit register verwaltung "$neu/"
   [ -x "$ZIEL/werkzeug/bin/uv" ] || { leise python3 -m venv "$ZIEL/werkzeug"; leise "$ZIEL/werkzeug/bin/pip" install uv; }
@@ -667,13 +770,7 @@ linux_installieren() {
   systemctl restart hagensicher || true
   if ! linux_erreichbar; then
     journalctl -u hagensicher -n 25 --no-pager >&2 || true
-    if [ -n "$bisher" ]; then
-      ln -sfn "$bisher" "$ZIEL/aktuell"
-      systemctl restart hagensicher || true
-      rm -rf "$neu"
-      linux_erreichbar && fehler "Die neue Fassung startet nicht. Die bisherige läuft wieder. Sicherung: /var/backups/hagensicher"
-    fi
-    fehler "Die Anwendung startet nicht (Adresse $HS_BIND, Port $HS_PORT). Rufe das Skript erneut auf, dann kannst du alle Angaben ändern."
+    fehler "Die Anwendung startet nicht (Adresse $HS_BIND, Port $HS_PORT)."
   fi
   linux_caddy
 
@@ -682,6 +779,7 @@ linux_installieren() {
 
   if [ "$HS_MAIL" = eigen ]; then mailhinweise "$(dkim_wert < "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt")"; fi
   verwaltung_einrichten hagensicher
+  abgeschlossen
   rm -f /var/backups/hagensicher/vor-aktualisierung.dump
   testmail hagensicher
   abschluss
@@ -734,7 +832,13 @@ linux_deinstallieren() {
   if [ "$MIT_DATEN" = 1 ]; then
     pg -c 'DROP DATABASE IF EXISTS hagensicher'
     pg -c 'DROP ROLE IF EXISTS hagensicher'
-    if [ -f "$MAIL_MARKE" ]; then rm -rf /etc/dkim; fi
+    if [ -f "$MAIL_MARKE" ]; then
+      rm -rf /etc/dkim
+      if [ -e "$POSTFIX_ALT" ]; then
+        mv "$POSTFIX_ALT" /etc/postfix/main.cf
+        systemctl enable --now postfix >/dev/null 2>&1 || true
+      fi
+    fi
     rm -rf /etc/hagensicher /var/backups/hagensicher /var/lib/hagensicher
     userdel hagensicher 2>/dev/null || true
   fi
