@@ -85,8 +85,6 @@ class Einstellungen(models.Model):
     )
     # Name des Logos in der Tabelle Logo, leer ohne Logo. Gesetzt über logo_aendern.
     logo = models.CharField("Logo", max_length=20, default="", blank=True, editable=False)
-    # Öffentliche DNS-Einträge für den eigenen Mailserver, gesetzt mit mail_hinweise.
-    mail_dns = models.JSONField(default=dict, blank=True, editable=False)
 
     class Meta:
         constraints = [

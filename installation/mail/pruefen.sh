@@ -34,10 +34,9 @@ cname=$(frage_dns CNAME "$domain" | head -n1)
 cname=${cname%.}
 schluessel=$(grep -o '"[^"]*"' "$ordner/$domain.txt" 2>/dev/null | tr -d '"\n')
 
-# Die Verwaltung der Anwendung liest die Zeilen mit „Name:“ und „Wert:“.
 cat <<DNS
 Ohne diese TXT-Einträge landen E-Mails im Spam oder werden abgewiesen. Bitte beim DNS-Anbieter
-von $domain anlegen. Du findest sie zum Kopieren auch in der Verwaltung unter Einstellungen.
+von $domain anlegen.
 
   Name: hagensicher._domainkey.$domain
   Wert: $schluessel

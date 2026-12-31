@@ -409,9 +409,8 @@ def test_adresse_fuer_authenticator_apps(settings):
     assert pyotp.parse_uri(adresse).name == "vor+nach@example.de"
 
 
-def test_schluessel_laesst_sich_kopieren_und_oeffnen(als):
+def test_schluessel_laesst_sich_kopieren(als):
     c = als()
     seite = c.get("/konto/zweiter-faktor/").text
     geheimnis = c.session["neues_geheimnis"]
     assert f'id="schluessel" value="{geheimnis}"' in seite
-    assert 'href="apple-otpauth://totp/localhost:' in seite

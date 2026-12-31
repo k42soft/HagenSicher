@@ -11,8 +11,7 @@
 </ol>
 <p><img class="qr" src="{{ bild }}" alt="QR-Code mit dem Schlüssel, der auch darunter steht"></p>
 <p>Bist du gerade auf dem Gerät mit der App?</p>
-<p class="aktionen"><button type="button" class="zweitrangig" data-kopiere="schluessel">Schlüssel kopieren</button>
-<a href="{{ apple_adresse }}">In Apple „Passwörter“ öffnen</a></p>
+<p class="aktionen"><button type="button" class="zweitrangig" data-kopiere="schluessel">Schlüssel kopieren</button></p>
 <p>Schlüssel: <code>{{ geheimnis_lesbar }}</code></p>
 <input type="hidden" id="schluessel" value="{{ geheimnis }}">
 <script src="{% static 'kopieren.js' %}" defer></script>

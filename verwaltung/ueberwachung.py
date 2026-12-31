@@ -25,11 +25,13 @@ def zertifikat_pruefen():
     except ssl.SSLCertVerificationError as fehler:
         # Eine eigene Zertifizierungsstelle kennt dieser Server nicht, das ist keine Störung.
         stoerung = None if fehler.verify_code in UNBEKANNTER_AUSSTELLER else False
-        Zustand.melden(Bereich.ZERTIFIKAT, stoerung, f"Das Zertifikat: {fehler.verify_message}")
+        # Die Meldung kann den Hostnamen nennen. Er gehört nicht in die Verwaltung.
+        grund = str(fehler.verify_message).replace(settings.HOSTNAME, "Hostname")
+        Zustand.melden(Bereich.ZERTIFIKAT, stoerung, f"Das Zertifikat: {grund}")
         return
     except (OSError, ValueError):
         # Hinter einem Reverse-Proxy ist die eigene Adresse von innen oft nicht erreichbar.
-        text = f"{settings.HOSTNAME} ist von diesem Server aus nicht erreichbar."
+        text = "Die Anwendung ist über ihre Adresse von diesem Server aus nicht erreichbar."
         Zustand.melden(Bereich.ZERTIFIKAT, None, text)
         return
     tage = (ende - timezone.now()).days

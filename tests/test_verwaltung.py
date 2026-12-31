@@ -1,6 +1,5 @@
 import datetime
 import getpass
-import io
 import os
 import re
 import shutil
@@ -8,6 +7,7 @@ import socket
 import ssl
 import subprocess
 import time
+from unittest.mock import Mock
 
 import pytest
 from django.core import mail
@@ -28,6 +28,7 @@ from verwaltung.sicherung import (
     vorbereiten,
 )
 from verwaltung.ueberwachung import uebersicht, zertifikat_pruefen
+from verwaltung.views import BEREICHE
 
 pytestmark = pytest.mark.django_db
 Art = Eintrag.Art
@@ -432,23 +433,22 @@ def test_zertifikatsfehler(settings, monkeypatch, code, erwartet):
     assert Zustand.objects.get(bereich="zertifikat").in_ordnung is erwartet
 
 
-def test_dns_eintraege_nur_fuer_administratoren(als, monkeypatch):
-    ausgabe = (
-        "Text\n\n  Name: hagensicher._domainkey.example.de\n  Wert: v=DKIM1; p=ABC\n\n"
-        "Ergebnis der Prüfung:\n  FEHLT   DKIM fehlt.\n"
-    )
-    monkeypatch.setattr("sys.stdin", io.StringIO(ausgabe))
-    call_command("mail_hinweise")
-    seite = als("admin").get("/einstellungen/email/").text
-    assert "hagensicher._domainkey.example.de" in seite
-    assert "v=DKIM1; p=ABC" in seite
-    assert "DKIM fehlt." in seite
-    assert als("auditor").get("/einstellungen/email/").status_code == 403
-    monkeypatch.setattr("sys.stdin", io.StringIO(""))
-    call_command("mail_hinweise")
+def test_einstellungen_nennen_keine_angaben_der_installation(als, settings, monkeypatch):
+    settings.HTTPS, settings.HOSTNAME = True, "register.example.de"
+    settings.BASIS_URL = "https://register.example.de"
+    settings.DEFAULT_FROM_EMAIL = "absender@register.example.de"
     admin = als("admin")
-    assert "DNS-Einträge" not in admin.get("/einstellungen/").text
-    assert admin.get("/einstellungen/email/").status_code == 404
+    fehler = ssl.SSLCertVerificationError()
+    fehler.verify_code = 62
+    fehler.verify_message = "certificate is not valid for 'register.example.de'."
+    for ausfall in (fehler, OSError()):
+        monkeypatch.setattr(
+            "verwaltung.ueberwachung.socket.create_connection", Mock(side_effect=ausfall)
+        )
+        zertifikat_pruefen()
+        assert "zertifikat" in admin.get("/einstellungen/").text.lower()
+        for seite in ["", *(f"{bereich}/" for bereich in BEREICHE)]:
+            assert "register.example.de" not in admin.get(f"/einstellungen/{seite}").text
 
 
 @pytest.fixture
