@@ -390,10 +390,10 @@ def test_stil_vorhanden():
 
 def test_adresse_fuer_authenticator_apps(settings):
     settings.BASIS_URL = "https://register.example.de"
-    adresse = faktor_adresse("ABCD", "vor+nach@example.de")
+    adresse = faktor_adresse("ABCDEFGH" * 4, "vor+nach@example.de")
     assert adresse == (
         "otpauth://totp/register.example.de:vor%2Bnach@example.de"
-        "?secret=ABCD&digits=6&period=30&issuer=register.example.de"
+        f"?secret={'ABCDEFGH' * 4}&digits=6&period=30&issuer=register.example.de"
     )
     assert pyotp.parse_uri(adresse).name == "vor+nach@example.de"
 
