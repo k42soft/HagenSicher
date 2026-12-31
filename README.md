@@ -13,11 +13,11 @@ Es gibt zwei Wege. Beide starten auf einem frischen Server mit Debian (ab 12) od
 ### Direkt auf Linux
 
 ```sh
-sudo apt-get update && \
-sudo apt-get install -y git && \
-sudo git clone https://github.com/k42soft/HagenSicher.git /opt/hagensicher-quelle && \
-cd /opt/hagensicher-quelle && \
-sudo HS_ART=linux ./install.sh
+S=$(command -v sudo); $S apt-get update && \
+$S apt-get install -y git ca-certificates && \
+{ [ -d /opt/hagensicher-quelle ] || $S git clone https://github.com/k42soft/HagenSicher.git /opt/hagensicher-quelle; } && \
+cd /opt/hagensicher-quelle && $S git pull && \
+$S env HS_ART=linux ./install.sh
 ```
 
 ### Mit Docker
@@ -25,14 +25,18 @@ sudo HS_ART=linux ./install.sh
 Fehlt Docker, installiert das Skript es nach Rückfrage.
 
 ```sh
-sudo apt-get update && \
-sudo apt-get install -y git && \
-sudo git clone https://github.com/k42soft/HagenSicher.git /opt/hagensicher-quelle && \
-cd /opt/hagensicher-quelle && \
-sudo HS_ART=docker ./install.sh
+S=$(command -v sudo); $S apt-get update && \
+$S apt-get install -y git ca-certificates && \
+{ [ -d /opt/hagensicher-quelle ] || $S git clone https://github.com/k42soft/HagenSicher.git /opt/hagensicher-quelle; } && \
+cd /opt/hagensicher-quelle && $S git pull && \
+$S env HS_ART=docker ./install.sh
 ```
 
-Auf anderen Linux-Systemen installierst du Docker und Git zuerst selbst und lässt die ersten beiden Zeilen weg. Meldet das System „sudo: command not found“, bist du vermutlich als root angemeldet. Dann lass `sudo` überall weg.
+Auf anderen Linux-Systemen installierst du Docker und Git zuerst selbst und lässt die ersten beiden Zeilen weg.
+
+Bricht die Installation ab, fügst du denselben Block einfach noch einmal ein. Beide Blöcke funktionieren als root und als Benutzer mit `sudo`. Bist du als root angemeldet und fehlt `sudo`, lass es auch bei den Befehlen weiter unten weg.
+
+**Im LXC-Container (z. B. Proxmox):** Nimm den Block „Direkt auf Linux“. Zertifikate brauchst du im Container nicht, wenn ein Reverse-Proxy davor steht: Wähle bei HTTPS `proxy`. Ein vorinstalliertes, unbenutztes Postfix richtet das Skript selbst ein. Lass beim Container die Option „Nesting“ eingeschaltet.
 
 ### Was das Skript fragt
 

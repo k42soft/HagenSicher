@@ -11,6 +11,7 @@ readonly CADDY_KONFIG=/etc/caddy/hagensicher.caddy
 # Die Marken zeigen, dass Webserver und Mailserver von diesem Skript stammen.
 readonly CADDY_MARKE=/etc/hagensicher/eigener-webserver
 readonly MAIL_MARKE=/etc/hagensicher/eigener-mailserver
+readonly POSTFIX_ALT=/etc/postfix/main.cf.vor-hagensicher
 readonly VARIABLEN=(HS_ART HS_HOSTNAME HS_PORT HS_BIND HS_ZERTIFIKAT HS_PROXY_IP HS_TLS_CERT HS_TLS_KEY HS_HTTPS
   HS_MAIL HS_MAIL_HOST HS_MAIL_PORT HS_MAIL_USER HS_MAIL_PASSWORD HS_MAIL_TLS HS_MAIL_ABSENDER
   HS_SECRET_KEY HS_DB_HOST HS_DB_PORT HS_DB_PASSWORD HS_SICHERUNG_KENNWORT)
@@ -468,11 +469,30 @@ docker_deinstallieren() {
 
 # --------------------------------------------------------- Direkt auf Linux
 
+# Vorlagen für LXC-Container bringen oft ein Postfix mit, das nur lokale Nachrichten annimmt.
+postfix_unbenutzt() {
+  [ -s /etc/postfix/main.cf ] || return 0
+  [[ "$(postconf -h inet_interfaces 2>/dev/null)" =~ ^(loopback-only|localhost|127\.0\.0\.1)$ ]] || return 1
+  # -n zeigt nur ausdrücklich gesetzte Werte, keine Vorgaben.
+  ! postconf -n 2>/dev/null | grep -E '^(relayhost|transport_maps|virtual_(mailbox|alias)_(domains|maps)) = .' >/dev/null
+}
+
 mailserver_pruefen() {
-  if [ "$HS_MAIL" = eigen ] && [ ! -f "$MAIL_MARKE" ]; then
-    if paket_da postfix || port_belegt 25; then
-      fehler "Hier läuft schon ein Mailserver. Damit seine Einstellungen erhalten bleiben, nutze ihn mit HS_MAIL=extern, HS_MAIL_HOST=127.0.0.1, HS_MAIL_TLS=ohne."
+  [ "$HS_MAIL" = eigen ] && [ ! -f "$MAIL_MARKE" ] || return 0
+  if paket_da postfix; then
+    if postfix_unbenutzt; then
+      echo "Postfix ist schon vorhanden, aber noch nicht eingerichtet. HagenSicher richtet es für den Versand ein."
+      return 0
     fi
+    echo "Auf diesem System ist schon ein Mailserver (Postfix) eingerichtet."
+    if interaktiv && bestaetigen "Soll HagenSicher ihn übernehmen? Er verschickt dann nur noch Nachrichten von HagenSicher. Die alten Einstellungen bleiben als $POSTFIX_ALT erhalten."; then
+      return 0
+    fi
+    fehler "Der vorhandene Mailserver bleibt unverändert. Um ihn mitzubenutzen, wähle beim E-Mail-Versand extern, Mailserver 127.0.0.1 und Verschlüsselung ohne."
+  fi
+  if port_belegt 25; then
+    port_nutzer 25 >&2
+    fehler "Port 25 ist schon durch ein anderes Programm belegt (siehe oben). Beende es oder wähle beim E-Mail-Versand extern."
   fi
 }
 
@@ -491,7 +511,7 @@ linux_pakete() {
   export DEBIAN_FRONTEND=noninteractive
   install -d -m 0755 /etc/hagensicher
   if [[ " ${fehlend[*]} " == *" caddy "* ]]; then touch "$CADDY_MARKE"; fi
-  if [ "$HS_MAIL" = eigen ]; then
+  if [[ " ${fehlend[*]} " == *" postfix "* ]]; then
     touch "$MAIL_MARKE"
     echo "postfix postfix/main_mailer_type select No configuration" | debconf-set-selections
   fi
@@ -511,7 +531,7 @@ linux_datenbank() {
   # Über die Standardeingabe, damit das Passwort nicht in der Prozessliste steht.
   pg <<<"ALTER ROLE hagensicher PASSWORD '$HS_DB_PASSWORD'"
   [ "$(pg -c "SELECT 1 FROM pg_database WHERE datname='hagensicher'")" = 1 ] \
-    || pg -c 'CREATE DATABASE hagensicher OWNER hagensicher'
+    || pg -c "CREATE DATABASE hagensicher OWNER hagensicher TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'"
 }
 
 linux_caddy() {
@@ -554,6 +574,12 @@ linux_mailserver() {
     return 0
   fi
   meldung "Mailserver einrichten"
+  if [ ! -f "$MAIL_MARKE" ]; then
+    if [ -s /etc/postfix/main.cf ] && [ ! -e "$POSTFIX_ALT" ]; then cp -p /etc/postfix/main.cf "$POSTFIX_ALT"; fi
+    # Leer beginnen: Ein nur lokal eingerichtetes Postfix lehnt sonst jeden Versand nach außen ab.
+    : > /etc/postfix/main.cf
+    touch "$MAIL_MARKE"
+  fi
   leise bash installation/mail/einrichten.sh "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim lokal
   leise systemctl enable opendkim postfix
   leise systemctl restart opendkim postfix
@@ -605,6 +631,7 @@ linux_installieren() {
   meldung "Anwendung starten"
   install -m 0644 installation/hagensicher{,-taeglich}.service installation/hagensicher-taeglich.timer /etc/systemd/system/
   ln -sfn "$neu" "$ZIEL/aktuell"
+  linux_abschottung
   leise systemctl daemon-reload
   leise systemctl enable hagensicher
   leise systemctl enable --now hagensicher-taeglich.timer
@@ -631,6 +658,31 @@ linux_installieren() {
   abschluss
 }
 
+# Manche Container verbieten die eigenen Dateisystem-Sichten, mit denen systemd Dienste abschottet.
+linux_abschottung() {
+  local zusatz=/etc/systemd/system/hagensicher.service.d/container.conf
+  if systemd-run --quiet --wait --collect -p ProtectSystem=strict -p ProtectHome=yes -p PrivateTmp=yes \
+    -p PrivateDevices=yes -p ProtectKernelTunables=yes -p ProtectKernelModules=yes -p ProtectControlGroups=yes \
+    true >/dev/null 2>&1; then
+    rm -f "$zusatz"
+    return 0
+  fi
+  install -d -m 0755 "${zusatz%/*}"
+  cat > "$zusatz" <<'DIENST'
+# Von install.sh angelegt: Dieser Container erlaubt die Abschottung nicht.
+[Service]
+ReadWritePaths=
+ProtectSystem=no
+ProtectHome=no
+PrivateTmp=no
+PrivateDevices=no
+ProtectKernelTunables=no
+ProtectKernelModules=no
+ProtectControlGroups=no
+DIENST
+  warnung "Dieser Container erlaubt keine Abschottung von Diensten. HagenSicher läuft trotzdem. Sicherer ist es, beim Container die Option Nesting einzuschalten (Proxmox: Optionen, Features) und ./install.sh erneut aufzurufen."
+}
+
 linux_erreichbar() {
   local i
   for i in $(seq 20); do
@@ -645,6 +697,7 @@ linux_deinstallieren() {
   [ "$(id -u)" = 0 ] || fehler "Bitte mit sudo aufrufen."
   systemctl disable --now hagensicher hagensicher-taeglich.timer >/dev/null 2>&1 || true
   rm -f /etc/systemd/system/hagensicher{,-taeglich}.service /etc/systemd/system/hagensicher-taeglich.timer /usr/local/bin/hagensicher
+  rm -rf /etc/systemd/system/hagensicher.service.d
   systemctl daemon-reload
   linux_caddy_entfernen
   if [ -f "$MAIL_MARKE" ]; then systemctl disable --now postfix opendkim >/dev/null 2>&1 || true; fi
