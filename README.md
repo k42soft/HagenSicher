@@ -34,7 +34,7 @@ $S env HS_ART=docker ./install.sh
 
 Auf anderen Linux-Systemen installierst du Docker und Git zuerst selbst und lässt die ersten beiden Zeilen weg.
 
-Bricht die Installation ab, fügst du denselben Block einfach noch einmal ein. Beide Blöcke funktionieren als root und als Benutzer mit `sudo`. Bist du als root angemeldet und fehlt `sudo`, lass es auch bei den Befehlen weiter unten weg.
+Schlägt die Installation fehl, nimmt das Skript alle Änderungen zurück und speichert keine Angaben. Füge dann denselben Block einfach noch einmal ein. Schlägt eine Aktualisierung fehl, gilt wieder der vorherige Stand. Beide Blöcke funktionieren als root und als Benutzer mit `sudo`. Bist du als root angemeldet und fehlt `sudo`, lass es auch bei den Befehlen weiter unten weg.
 
 **Im LXC-Container (z. B. Proxmox):** Nimm den Block „Direkt auf Linux“. Zertifikate brauchst du im Container nicht, wenn ein Reverse-Proxy davor steht: Wähle bei HTTPS `proxy`. Ein vorinstalliertes, unbenutztes Postfix richtet das Skript selbst ein. Lass beim Container die Option „Nesting“ eingeschaltet.
 
@@ -45,7 +45,7 @@ Bricht die Installation ab, fügst du denselben Block einfach noch einmal ein. B
 | Hostname | Name im Browser, z. B. `register.example.de` |
 | HTTPS | `proxy`, wenn ein Reverse-Proxy davor steht (Standard). Ohne Proxy: `auto` für ein kostenloses Zertifikat oder `eigen` |
 | IP-Adresse des Reverse-Proxys | Nur er darf die Anwendung ansprechen |
-| Port | Port der Anwendung auf der IP des Servers, Standard 8000 |
+| Port | Port der Anwendung auf der IP des Servers, über 1024, Standard 8000 |
 | E-Mail-Versand | `extern` mit deinem Mailserver oder `eigen` |
 | Datensicherung | Täglich verschlüsselt, auf Wunsch mit Kopie auf einen SFTP-Server |
 | Zweiter Faktor | Pflicht für `keine`, `admin_auditor` oder `alle` |

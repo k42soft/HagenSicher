@@ -31,7 +31,7 @@ Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
   HS_ZERTIFIKAT     proxy (vorhandener Reverse-Proxy) | auto (Let's Encrypt) | eigen | ohne (nur localhost)
   HS_PROXY_IP       Adresse des Reverse-Proxys, mehrere mit Komma, auch Netze wie 10.0.0.0/24
   HS_TLS_CERT, HS_TLS_KEY   Dateien bei HS_ZERTIFIKAT=eigen
-  HS_PORT           Port der Anwendung, Standard 8000
+  HS_PORT           Port der Anwendung über 1024, Standard 8000
   HS_MAIL           extern | eigen
   HS_MAIL_ABSENDER  z. B. register@example.de
   HS_MAIL_HOST, HS_MAIL_PORT, HS_MAIL_USER, HS_MAIL_PASSWORD
@@ -53,7 +53,26 @@ zufall() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 interaktiv() { [ -t 0 ]; }
 
 PROTOKOLL=$(mktemp)
-trap 'rm -f "$PROTOKOLL"' EXIT
+# Ordner mit dem Stand vor der Installation. Solange er gesetzt ist, wird bei einem Fehler alles zurückgenommen.
+VORHER=''
+
+beenden() {
+  local code=$?
+  trap - EXIT
+  trap '' INT TERM
+  if [ -n "$VORHER" ]; then
+    set +e
+    meldung "Fehlgeschlagen. Alle Änderungen werden zurückgenommen"
+    "${HS_ART}_zuruecknehmen"
+    rm -rf "$VORHER"
+  fi
+  rm -f "$PROTOKOLL"
+  exit "$code"
+}
+trap beenden EXIT
+trap 'exit 130' INT TERM
+
+abgeschlossen() { rm -rf "$VORHER"; VORHER=''; }
 
 # Führt einen Befehl ohne Ausgabe aus und zeigt sie nur bei einem Fehler.
 leise() {
@@ -102,7 +121,8 @@ pruefe() {
     HS_MAIL_TLS) [[ "$wert" =~ ^(starttls|tls|ohne)$ ]] || { echo "Bitte starttls, tls oder ohne angeben."; return 1; } ;;
     HS_HOSTNAME) [[ "$wert" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || { echo "Das ist kein gültiger Hostname."; return 1; } ;;
     HS_MAIL_HOST) [[ "$wert" =~ ^[A-Za-z0-9.:-]+$ ]] || { echo "Das ist kein gültiger Servername."; return 1; } ;;
-    HS_PORT|HS_MAIL_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= 1 && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen 1 und 65535 angeben."; return 1; } ;;
+    HS_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= KLEINSTER_PORT && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen $KLEINSTER_PORT und 65535 angeben, z. B. 8000."; return 1; } ;;
+    HS_MAIL_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= 1 && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen 1 und 65535 angeben."; return 1; } ;;
     HS_SICHERUNG) [[ "$wert" =~ ^(ja|nein)$ ]] || { echo "Bitte ja oder nein angeben."; return 1; } ;;
     HS_SFTP) [[ "$wert" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?$ ]] || { echo "Bitte in der Form benutzer@server:port/ordner angeben."; return 1; } ;;
     HS_FAKTOR_PFLICHT) [[ "$wert" =~ ^(keine|admin_auditor|alle)$ ]] || { echo "Bitte keine, admin_auditor oder alle angeben."; return 1; } ;;
@@ -149,6 +169,32 @@ frage() {
   printf -v "$name" '%s' "$wert"
 }
 
+hostname_erfassen() {
+  while true; do
+    frage HS_HOSTNAME "Hostname, unter dem die Anwendung im Browser erreichbar ist, z. B. register.example.de"
+    [ "$HS_HOSTNAME" = localhost ] && interaktiv && [ -z "${VORGABE[HS_HOSTNAME]-}" ] \
+      && { [ "$NEU" = 1 ] || [ -z "${GESPEICHERT[HS_HOSTNAME]-}" ]; } || return 0
+    echo "Mit localhost ist die Anwendung nur auf diesem Rechner selbst erreichbar, auch nicht über einen Reverse-Proxy."
+    ! bestaetigen "Wirklich nur zum Ausprobieren auf diesem Rechner?" || return 0
+    unset 'GESPEICHERT[HS_HOSTNAME]'
+  done
+}
+
+# Eine Installation, die nicht läuft, hat womöglich falsche Angaben. Sie sollen nicht still weitergelten.
+vorhandene_pruefen() {
+  [ -n "$VORHANDEN" ] && [ "$NEU" = 0 ] && interaktiv || return 0
+  local HS_PORT=${GESPEICHERT[HS_PORT]:-8000}
+  if [ "$VORHANDEN" = linux ]; then
+    ! linux_erreichbar 3 || return 0
+  else
+    [ -z "$(docker compose ps -q --status running web 2>/dev/null)" ] || return 0
+  fi
+  echo "Die vorhandene Installation läuft nicht. Bitte prüfe deshalb alle Angaben noch einmal, Daten bleiben erhalten."
+  NEU=1
+  unset 'GESPEICHERT[HS_ZERTIFIKAT]' 'GESPEICHERT[HS_PORT]'
+  [ "${GESPEICHERT[HS_HOSTNAME]-}" != localhost ] || unset 'GESPEICHERT[HS_HOSTNAME]' 'GESPEICHERT[HS_MAIL_ABSENDER]'
+}
+
 angaben_erfassen() {
   if interaktiv && { [ "$NEU" = 1 ] || [ ${#GESPEICHERT[@]} = 0 ]; }; then
     echo "HagenSicher einrichten. Mit der Eingabetaste übernimmst du den Vorschlag in Klammern."
@@ -157,7 +203,7 @@ angaben_erfassen() {
   if [ -n "$VORHANDEN" ] && [ "$HS_ART" != "$VORHANDEN" ]; then
     fehler "HagenSicher ist hier schon mit der Art $VORHANDEN installiert. Ein Wechsel ist nicht möglich."
   fi
-  frage HS_HOSTNAME "Hostname, unter dem die Anwendung im Browser erreichbar ist, z. B. register.example.de"
+  hostname_erfassen
   if [ "$HS_HOSTNAME" = localhost ]; then
     # Auf localhost sind nur diese beiden Varianten sinnvoll.
     [ "${GESPEICHERT[HS_ZERTIFIKAT]-}" = auto ] && unset 'GESPEICHERT[HS_ZERTIFIKAT]'
@@ -165,7 +211,7 @@ angaben_erfassen() {
     [[ "$HS_ZERTIFIKAT" =~ ^(ohne|eigen)$ ]] || fehler "Für $HS_ZERTIFIKAT ist ein echter Hostname nötig."
   else
     [ "${GESPEICHERT[HS_ZERTIFIKAT]-}" = ohne ] && unset 'GESPEICHERT[HS_ZERTIFIKAT]'
-    frage HS_ZERTIFIKAT "HTTPS: proxy (vorhandener Reverse-Proxy), auto (Let's Encrypt) oder eigen (eigenes Zertifikat)" proxy
+    frage HS_ZERTIFIKAT "HTTPS: proxy (dein Reverse-Proxy, z. B. nginx, übernimmt es), auto (Zertifikat von Let's Encrypt hier) oder eigen (eigenes Zertifikat hier)" proxy
     [ "$HS_ZERTIFIKAT" != ohne ] || fehler "Ohne HTTPS ist nur localhost erlaubt."
   fi
   HS_BIND=127.0.0.1 HS_PROXY_IP=''
@@ -180,7 +226,15 @@ angaben_erfassen() {
     frage HS_TLS_KEY "Privater Schlüssel (PEM, vollständiger Pfad)"
   fi
   if [ "$HS_ZERTIFIKAT" = ohne ]; then HS_HTTPS=0; else HS_HTTPS=1; fi
-  frage HS_PORT "Port der Anwendung" 8000
+  # Unter Linux läuft der Dienst ohne root-Rechte und darf Ports unter 1024 nicht öffnen.
+  KLEINSTER_PORT=1
+  [ "$HS_ART" = docker ] || KLEINSTER_PORT=1024
+  frage HS_PORT "Port der Anwendung (bitte über 1024)" 8000
+  local problem
+  problem=$(pruefe HS_PORT "$HS_PORT") || fehler "HS_PORT: $problem"
+  if [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ && "$HS_PORT" =~ ^0*(80|443)$ ]]; then
+    fehler "Die Ports 80 und 443 braucht hier der Webserver für HTTPS. Bitte einen anderen Port wählen, z. B. 8000."
+  fi
 
   frage HS_MAIL "E-Mail-Versand: extern (vorhandener Mailserver) oder eigen (wird hier eingerichtet)" eigen
   if [ "$HS_HOSTNAME" = localhost ]; then
@@ -366,7 +420,7 @@ Richte deinen Reverse-Proxy so ein:
 PROXY
     [ -n "$HS_PROXY_IP" ] || warnung "Port $HS_PORT ist für alle Rechner im Netz offen und nicht verschlüsselt. Beschränke ihn mit HS_PROXY_IP oder einer Firewall auf den Proxy."
   fi
-  if [ -z "${GESPEICHERT[HS_SICHERUNG_KENNWORT]-}" ]; then
+  if [ -n "$ADMIN_LINK" ] || [ -z "${GESPEICHERT[HS_SICHERUNG_KENNWORT]-}" ]; then
     printf '\nKennwort der Datensicherung (bitte außerhalb dieses Servers aufbewahren, ohne es ist keine Sicherung lesbar):\n\n  %s\n' "$HS_SICHERUNG_KENNWORT"
   fi
   if [ -n "$ADMIN_LINK" ]; then
@@ -425,16 +479,14 @@ docker_installieren() {
     mv sicherungen/neu.dump sicherungen/vor-aktualisierung.dump
   fi
 
-  meldung "Anwendung bauen"
-  # Erst bauen, dann umstellen: Schlägt der Bau fehl, läuft die bisherige Fassung weiter.
-  local alt=''
-  if [ -f .env ]; then alt=$(mktemp -p . .env.alt.XXXX); cp -p .env "$alt"; fi
-  konfig_schreiben .env
-  if ! docker compose build; then
-    if [ -n "$alt" ]; then mv "$alt" .env; else rm -f .env; fi
-    fehler "Das Bauen ist fehlgeschlagen. Die bisherige Installation ist unverändert."
+  VORHER=$(mktemp -d)
+  if [ -f .env ]; then
+    cp -p .env "$VORHER/.env"
+    docker tag hagensicher-web hagensicher-web:vorher >/dev/null 2>&1 || true
   fi
-  [ -z "$alt" ] || rm -f "$alt"
+  meldung "Anwendung bauen"
+  konfig_schreiben .env
+  docker compose build || fehler "Das Bauen ist fehlgeschlagen."
 
   meldung "Datenbank einrichten"
   leise docker compose up -d --wait db
@@ -454,9 +506,29 @@ docker_installieren() {
     mailhinweise "$(docker compose exec -T mail cat "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt" | dkim_wert)"
   fi
   verwaltung_einrichten docker_manage
+  abgeschlossen
+  docker rmi hagensicher-web:vorher >/dev/null 2>&1 || true
   rm -f sicherungen/vor-aktualisierung.dump
   testmail docker_manage
   abschluss
+}
+
+docker_zuruecknehmen() {
+  if [ ! -f "$VORHER/.env" ]; then
+    # Ohne vorherige .env gab es keine Datenbank, das ist am Anfang geprüft.
+    docker compose --profile caddy --profile mail down -v --remove-orphans >/dev/null 2>&1
+    rm -f .env .env.neu
+    echo "Die Installation ist vollständig zurückgenommen, es sind keine Angaben gespeichert."
+    return
+  fi
+  docker compose --profile caddy --profile mail down >/dev/null 2>&1
+  cp -p "$VORHER/.env" .env
+  docker tag hagensicher-web:vorher hagensicher-web >/dev/null 2>&1 && docker rmi hagensicher-web:vorher >/dev/null 2>&1
+  if docker compose up -d --wait >/dev/null 2>&1; then
+    echo "Es läuft wieder die vorherige Fassung mit den vorherigen Angaben."
+  else
+    echo "Die vorherigen Angaben gelten wieder. Auch damit startet die Anwendung nicht, wie schon vor diesem Aufruf."
+  fi
 }
 
 docker_deinstallieren() {
@@ -531,7 +603,7 @@ linux_datenbank() {
   # Über die Standardeingabe, damit das Passwort nicht in der Prozessliste steht.
   pg <<<"ALTER ROLE hagensicher PASSWORD '$HS_DB_PASSWORD'"
   [ "$(pg -c "SELECT 1 FROM pg_database WHERE datname='hagensicher'")" = 1 ] \
-    || pg -c "CREATE DATABASE hagensicher OWNER hagensicher TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'"
+    || { DB_NEU=1; pg -c "CREATE DATABASE hagensicher OWNER hagensicher TEMPLATE template0 ENCODING 'UTF8' LOCALE 'C.UTF-8'"; }
 }
 
 linux_caddy() {
@@ -549,6 +621,8 @@ linux_caddy() {
     -e 's|/zertifikat/|/etc/caddy/hagensicher/|g' "installation/caddy/$HS_ZERTIFIKAT.Caddyfile" > "$CADDY_KONFIG"
   grep -qxF "import $CADDY_KONFIG" /etc/caddy/Caddyfile || printf '\nimport %s\n' "$CADDY_KONFIG" >> /etc/caddy/Caddyfile
   leise caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+  # Lief Caddy vorher nicht, gehört er zu HagenSicher und wird später wieder abgeschaltet.
+  if ! systemctl is-active -q caddy; then touch "$CADDY_MARKE"; fi
   leise systemctl enable caddy
   if ! systemctl restart caddy; then
     journalctl -u caddy -n 5 --no-pager >&2 || true
@@ -585,6 +659,76 @@ linux_mailserver() {
   leise systemctl restart opendkim postfix
 }
 
+BISHER='' NEUE_FASSUNG='' DB_NEU=0
+readonly GEMERKT=(etc/hagensicher etc/dkim etc/postfix/main.cf "${POSTFIX_ALT#/}" etc/opendkim.conf etc/opendkim.hagensicher.netze
+  etc/caddy/Caddyfile etc/caddy/hagensicher "${CADDY_KONFIG#/}" usr/local/bin/hagensicher etc/systemd/system/hagensicher.service
+  etc/systemd/system/hagensicher.service.d etc/systemd/system/hagensicher-taeglich.service
+  etc/systemd/system/hagensicher-taeglich.timer)
+
+linux_stand_merken() {
+  local pfad dienst
+  BISHER=$(readlink -f "$ZIEL/aktuell" 2>/dev/null || true)
+  [ -d "$BISHER" ] || BISHER=''
+  VORHER=$(mktemp -d)
+  for pfad in "${GEMERKT[@]}" var/lib/hagensicher var/backups/hagensicher; do
+    [ ! -e "/$pfad" ] || echo "$pfad" >> "$VORHER/liste"
+  done
+  touch "$VORHER/liste"
+  # Auf einem frischen System kann die Liste leer sein.
+  { grep -v '^var/' "$VORHER/liste" || true; } | tar -C / -cpf "$VORHER/dateien.tar" -T -
+  for dienst in postfix opendkim caddy; do
+    ! systemctl is-active -q "$dienst" || echo "$dienst" >> "$VORHER/dienste"
+  done
+}
+
+linux_zuruecknehmen() {
+  local pfad dienst
+  systemctl stop hagensicher hagensicher-taeglich.timer >/dev/null 2>&1
+  if [ "$DB_NEU" = 1 ]; then pg -c 'DROP DATABASE IF EXISTS hagensicher' && pg -c 'DROP ROLE IF EXISTS hagensicher'; fi
+  # Der Eintrag im Caddyfile muss auch dann weg, wenn Caddy erst jetzt installiert wurde.
+  [ ! -f /etc/caddy/Caddyfile ] || sed -i "\|^import $CADDY_KONFIG\$|d" /etc/caddy/Caddyfile
+  # Dateien aus neu installierten Paketen dürfen nicht fehlen, sonst scheitert der nächste Versuch.
+  if ! grep -qxF etc/postfix/main.cf "$VORHER/liste" && [ -e /etc/postfix/main.cf ]; then
+    if [ -e "$POSTFIX_ALT" ]; then mv "$POSTFIX_ALT" /etc/postfix/main.cf; else : > /etc/postfix/main.cf; fi
+  fi
+  if ! grep -qxF etc/opendkim.conf "$VORHER/liste" && [ -e /etc/opendkim.conf ]; then : > /etc/opendkim.conf; fi
+  for pfad in "${GEMERKT[@]}" var/lib/hagensicher var/backups/hagensicher; do
+    [[ "$pfad" =~ ^etc/(caddy/Caddyfile|opendkim.conf|postfix/main.cf)$ ]] || grep -qxF "$pfad" "$VORHER/liste" || rm -rf "/${pfad:?}"
+  done
+  tar -C / -xpf "$VORHER/dateien.tar"
+  [ -z "$NEUE_FASSUNG" ] || rm -rf "$NEUE_FASSUNG"
+  systemctl daemon-reload
+  for dienst in opendkim postfix caddy; do
+    if grep -qx "$dienst" "$VORHER/dienste" 2>/dev/null; then
+      systemctl enable "$dienst" >/dev/null 2>&1
+      systemctl restart "$dienst" >/dev/null 2>&1
+    else
+      systemctl disable --now "$dienst" >/dev/null 2>&1
+    fi
+  done
+  if [ -z "$BISHER" ]; then
+    systemctl disable hagensicher hagensicher-taeglich.timer >/dev/null 2>&1
+    rm -f /etc/systemd/system/*.wants/hagensicher{.service,-taeglich.timer}
+    rm -rf "$ZIEL"
+    if [ ! -e "$LINUX_KONFIG" ]; then
+      userdel hagensicher 2>/dev/null
+      echo "Die Installation ist vollständig zurückgenommen, es sind keine Angaben gespeichert. Installierte Systempakete bleiben erhalten."
+    fi
+    return
+  fi
+  ln -sfn "$BISHER" "$ZIEL/aktuell"
+  systemctl enable --now hagensicher-taeglich.timer >/dev/null 2>&1
+  systemctl enable hagensicher >/dev/null 2>&1
+  systemctl restart hagensicher >/dev/null 2>&1
+  local HS_PORT
+  HS_PORT=$(wert_aus "$LINUX_KONFIG" HS_PORT)
+  if linux_erreichbar; then
+    echo "Es läuft wieder die vorherige Fassung mit den vorherigen Angaben."
+  else
+    echo "Die vorherigen Angaben gelten wieder. Auch damit startet die Anwendung nicht, wie schon vor diesem Aufruf."
+  fi
+}
+
 linux_installieren() {
   [ "$(id -u)" = 0 ] || fehler "Die direkte Installation braucht root-Rechte: sudo ./install.sh"
   system_erkennen || fehler "Die direkte Installation unterstützt Debian ab 12 und Ubuntu ab 24.04. Auf anderen Systemen bitte Docker verwenden."
@@ -592,6 +736,7 @@ linux_installieren() {
   ports_pruefen
   hostname_pruefen
   mailserver_pruefen
+  linux_stand_merken
   linux_pakete
 
   id hagensicher >/dev/null 2>&1 \
@@ -600,11 +745,9 @@ linux_installieren() {
   install -d -m 0700 -o hagensicher -g hagensicher /var/lib/hagensicher /var/lib/hagensicher/sicherungen
 
   meldung "Anwendung vorbereiten"
-  local neu bisher='' version
-  bisher=$(readlink -f "$ZIEL/aktuell" 2>/dev/null || true)
-  [ -d "$bisher" ] || bisher=''
+  local neu bisher=$BISHER version
   version=$(date +%Y%m%d-%H%M%S)
-  neu="$ZIEL/versionen/$version"
+  neu="$ZIEL/versionen/$version" NEUE_FASSUNG="$ZIEL/versionen/$version"
   mkdir "$neu"
   cp -R manage.py pyproject.toml uv.lock hagensicher konten audit register verwaltung "$neu/"
   [ -x "$ZIEL/werkzeug/bin/uv" ] || { leise python3 -m venv "$ZIEL/werkzeug"; leise "$ZIEL/werkzeug/bin/pip" install uv; }
@@ -638,13 +781,7 @@ linux_installieren() {
   systemctl restart hagensicher || true
   if ! linux_erreichbar; then
     journalctl -u hagensicher -n 25 --no-pager >&2 || true
-    if [ -n "$bisher" ]; then
-      ln -sfn "$bisher" "$ZIEL/aktuell"
-      systemctl restart hagensicher || true
-      rm -rf "$neu"
-      fehler "Die neue Fassung startet nicht. Die bisherige läuft wieder. Sicherung: /var/backups/hagensicher"
-    fi
-    fehler "Die Anwendung startet nicht."
+    fehler "Die Anwendung startet nicht (Adresse $HS_BIND, Port $HS_PORT)."
   fi
   linux_caddy
 
@@ -653,6 +790,7 @@ linux_installieren() {
 
   if [ "$HS_MAIL" = eigen ]; then mailhinweise "$(dkim_wert < "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt")"; fi
   verwaltung_einrichten hagensicher
+  abgeschlossen
   rm -f /var/backups/hagensicher/vor-aktualisierung.dump
   testmail hagensicher
   abschluss
@@ -685,7 +823,7 @@ DIENST
 
 linux_erreichbar() {
   local i
-  for i in $(seq 20); do
+  for i in $(seq "${1:-20}"); do
     "$ZIEL/aktuell/.venv/bin/python" -c "import urllib.request; urllib.request.urlopen('http://localhost:$HS_PORT/zustand/', timeout=3)" \
       >/dev/null 2>&1 && return 0
     sleep 1
@@ -705,7 +843,13 @@ linux_deinstallieren() {
   if [ "$MIT_DATEN" = 1 ]; then
     pg -c 'DROP DATABASE IF EXISTS hagensicher'
     pg -c 'DROP ROLE IF EXISTS hagensicher'
-    if [ -f "$MAIL_MARKE" ]; then rm -rf /etc/dkim; fi
+    if [ -f "$MAIL_MARKE" ]; then
+      rm -rf /etc/dkim
+      if [ -e "$POSTFIX_ALT" ]; then
+        mv "$POSTFIX_ALT" /etc/postfix/main.cf
+        systemctl enable --now postfix >/dev/null 2>&1 || true
+      fi
+    fi
     rm -rf /etc/hagensicher /var/backups/hagensicher /var/lib/hagensicher
     userdel hagensicher 2>/dev/null || true
   fi
@@ -761,5 +905,6 @@ fi
 
 ERSTLAUF=0
 [ -n "$VORHANDEN" ] || ERSTLAUF=1
+vorhandene_pruefen
 angaben_erfassen
 "${HS_ART}_installieren"

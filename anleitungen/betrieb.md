@@ -85,8 +85,10 @@ Probiere die Wiederherstellung einmal auf einem zweiten Server aus, bevor du sie
 
 | Anzeige | Ursache und Lösung |
 |---|---|
+| „Bitte einen Port zwischen 1024 und 65535“ | Der Dienst läuft ohne root-Rechte und darf kleinere Ports wie 80 nicht öffnen. Nimm z. B. 8000 und trage ihn im Proxy ein. |
 | „Zugriff nur über den Reverse-Proxy“ | Die Adresse des Proxys stimmt nicht. `sudo ./install.sh --neu-einrichten` |
 | Fehler 400 | Der Proxy gibt den Hostnamen nicht unverändert weiter. |
 | Fehler 403 beim Anmelden | Der Proxy setzt `X-Forwarded-Proto: https` nicht. |
+| Die Anwendung startet nicht oder nutzt die falsche Adresse | `sudo ./install.sh --neu-einrichten` und bei HTTPS `proxy` wählen. Dann lauscht sie auf der IP des Servers statt auf 127.0.0.1. |
 | Fehler 502 am Proxy | Die Anwendung läuft nicht oder Port und IP stimmen nicht. Protokolle ansehen. |
 | E-Mails kommen nicht an | Testnachricht senden. Beim eigenen Mailserver die DNS-Einträge und den ausgehenden Port 25 prüfen. |

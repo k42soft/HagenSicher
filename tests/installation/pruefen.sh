@@ -53,6 +53,23 @@ for falsch in HS_HOSTNAME='a;b' HS_PORT=99999 HS_ZERTIFIKAT=auto HS_MAIL_ABSENDE
   pruefe "$falsch: $(tail -n1 "$arbeit/fehler")" test ! -e "$konfig"
 done
 
+# Bringt die Anwendung absichtlich zum Absturz, damit die Installation scheitert.
+kaputt() { cp hagensicher/wsgi.py "$arbeit/wsgi.py"; echo 'raise RuntimeError("absichtlicher Fehler")' >> hagensicher/wsgi.py; }
+heil() { cp "$arbeit/wsgi.py" hagensicher/wsgi.py; }
+
+schritt "Gescheiterte Erstinstallation hinterlässt nichts"
+kaputt
+if installiere HS_ART="$art" HS_HOSTNAME=$name HS_PORT=8011 HS_ZERTIFIKAT=proxy HS_MAIL=eigen 2>&1 | tee "$arbeit/ausgabe"; then exit 1; fi
+heil
+pruefe "Gescheitert erst beim Start" grep -q "startet nicht" "$arbeit/ausgabe"
+pruefe "Keine Angaben gespeichert" test ! -e "$konfig"
+if [ "$art" = linux ]; then
+  pruefe "Keine Dateien übrig" test -z "$(ls -d /etc/hagensicher /opt/hagensicher /var/lib/hagensicher /etc/dkim /etc/systemd/system/hagensicher* /usr/local/bin/hagensicher 2>/dev/null)"
+  pruefe "Keine Datenbank übrig" test -z "$(runuser -u postgres -- psql -qtA -c "SELECT datname FROM pg_database WHERE datname = 'hagensicher'")"
+else
+  pruefe "Keine Container und Daten übrig" test -z "$(docker ps -aq -f name=hagensicher-)$(docker volume ls -q -f name=hagensicher_)"
+fi
+
 schritt "Erste Installation mit eigenem Zertifikat und externem Mailserver"
 installiere HS_ART="$art" HS_HOSTNAME=$name HS_ZERTIFIKAT=eigen \
   HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem" \
@@ -168,20 +185,25 @@ ueber_ip() { curl --noproxy '*' -s -o "$arbeit/seite" -w '%{http_code}' -H "Host
 installiere HS_ZERTIFIKAT=proxy HS_PROXY_IP="$ip,172.16.0.0/12"
 pruefe "Proxy erreicht die Anwendung über die IP $ip" test "$(ueber_ip)" = 200
 pruefe "Cookies nur über HTTPS" test -n "$(curl --noproxy '*' -si -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip:8000/anmelden/" | grep -i '^set-cookie:.*secure')"
+if [ "$art" = linux ]; then
+  if installiere HS_PORT=80 2>"$arbeit/fehler"; then exit 1; fi
+  pruefe "Port 80 wird mit Hinweis abgelehnt" grep -q "zwischen 1024 und 65535" "$arbeit/fehler"
+  pruefe "Danach läuft die Anwendung unverändert" test "$(ueber_ip)" = 200
+fi
 installiere HS_PROXY_IP=192.0.2.1
 pruefe "Andere Rechner werden abgewiesen" test "$(ueber_ip)" = 403
 installiere HS_ZERTIFIKAT=eigen HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem"
 pruefe "Wieder mit eigenem Zertifikat" https_ok
 
-if [ "$art" = linux ]; then
-  schritt "Fehlerhafte Aktualisierung kehrt zur bisherigen Fassung zurück"
-  cp hagensicher/wsgi.py "$arbeit/wsgi.py"
-  echo 'raise RuntimeError("absichtlicher Fehler")' >> hagensicher/wsgi.py
-  if installiere; then exit 1; fi
-  cp "$arbeit/wsgi.py" hagensicher/wsgi.py
-  sleep 3
-  pruefe "Bisherige Fassung läuft wieder" https_ok
-fi
+schritt "Gescheiterte Aktualisierung stellt den vorherigen Stand wieder her"
+sha256sum "$konfig" > "$arbeit/summe"
+kaputt
+if installiere HS_PORT=8011 HS_ZERTIFIKAT=proxy HS_MAIL=extern HS_MAIL_HOST=x 2>&1 | tee "$arbeit/ausgabe"; then exit 1; fi
+heil
+pruefe "Gescheitert erst beim Start" grep -q "startet nicht" "$arbeit/ausgabe"
+pruefe "Vorherige Angaben gelten wieder" sha256sum --check --quiet "$arbeit/summe"
+pruefe "Bisherige Fassung läuft wieder" https_ok
+pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
 
 schritt "Deinstallieren ohne Daten und neu installieren"
 ./install.sh --deinstallieren --ja </dev/null
