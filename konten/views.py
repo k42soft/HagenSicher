@@ -8,6 +8,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme, urlsafe_base64_decode
 from django.views.decorators.debug import sensitive_post_parameters
@@ -19,13 +20,24 @@ from konten.ausscheiden import ausgeschiedene_loeschen, eigene_eintraege
 from konten.models import Benutzer
 from konten.rechte import ALLE_ROLLEN, Rolle, angemeldet, nur_fuer, oeffentlich
 from verwaltung.models import Einstellungen
+from verwaltung.ueberwachung import uebersicht
 
 Art = Eintrag.Art
 ANMELDEFEHLER = (
     "E-Mail oder Passwort stimmen nicht. Nach mehreren Fehlversuchen ist das Konto "
     "vorübergehend gesperrt."
 )
-ZIELE = {Rolle.BENUTZER: "abfrage", Rolle.AUDITOR: "audit", Rolle.ADMIN: "benutzer_liste"}
+KACHELN = {
+    Rolle.BENUTZER: [
+        ("abfrage", "suche", "Person abfragen", "Das Register gezielt durchsuchen"),
+        ("erfassen", "erfassen", "Person erfassen", "Einen neuen Eintrag anlegen"),
+    ],
+    Rolle.AUDITOR: [("audit", "audit", "Audit", "Abfragen und Änderungen nachvollziehen")],
+    Rolle.ADMIN: [
+        ("benutzer_liste", "benutzer", "Benutzer", "Konten anlegen und verwalten"),
+        ("einstellungen", "einstellungen", "Einstellungen", "Fristen, Sicherheit, Gestaltung"),
+    ],
+}
 CODE_FRIST = 5 * 60
 
 formular_seite = require_http_methods(["GET", "HEAD", "POST"])
@@ -34,7 +46,23 @@ formular_seite = require_http_methods(["GET", "HEAD", "POST"])
 @nur_fuer(*ALLE_ROLLEN)
 @require_safe
 def startseite(request):
-    return redirect(ZIELE[request.user.rolle])
+    stoerung = request.user.rolle == Rolle.ADMIN and any(
+        z.in_ordnung is False for z in uebersicht()
+    )
+    kacheln = [
+        {
+            "adresse": reverse(ziel),
+            "symbol": symbol,
+            "titel": titel,
+            "text": text,
+            "gestoert": stoerung and ziel == "einstellungen",
+        }
+        for ziel, symbol, titel, text in [
+            *KACHELN[request.user.rolle],
+            ("konto", "konto", "Dein Konto", "Passwort und zweiter Faktor"),
+        ]
+    ]
+    return render(request, "konten/startseite.html", {"kacheln": kacheln})
 
 
 # ------------------------------------------------------------------ Anmeldung

@@ -1,5 +1,5 @@
 {
-  "aktualisiert": "2026-12-30",
+  "aktualisiert": "2026-12-31",
   "phasen": [
     {
       "nr": "0",
@@ -178,6 +178,11 @@
         {
           "nr": "4.3",
           "titel": "Warnung mit Anzahl betroffener Einträge vor dem Verkürzen einer Frist",
+          "stand": "fertig"
+        },
+        {
+          "nr": "4.4",
+          "titel": "Gestaltung mit Kacheln, einstellbaren Farben und Logo",
           "stand": "fertig"
         }
       ]

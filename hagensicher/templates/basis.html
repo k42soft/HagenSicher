@@ -1,19 +1,20 @@
-{% load static %}<!DOCTYPE html>
+{% load static gestaltung %}{% gestaltung as g %}<!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titel %}HagenSicher{% endblock %} – HagenSicher</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ g.css }}">
   <link rel="stylesheet" href="{% static 'stil.css' %}">
 </head>
-<body>
+<body{% if not user.is_authenticated %} class="offen"{% endif %}>
   <header>
-    <a class="marke" href="{% url 'startseite' %}">HagenSicher</a>
+    <a class="marke" href="{% url 'startseite' %}">{% if g.logo %}<img class="logo" src="{{ g.logo }}" alt="Logo der Organisation">{% else %}<span class="zeichen" aria-hidden="true">HS</span>{% endif %}HagenSicher</a>
     {% if user.is_authenticated %}
     <nav aria-label="Hauptnavigation">
       {% block navigation %}{% include "navigation.html" %}{% endblock %}
-      <a href="{% url 'konto' %}">{{ user }}</a>
+      <a href="{% url 'konto' %}"{% if request.resolver_match.url_name == "konto" %} aria-current="page"{% endif %}>{{ user }}</a>
       <form method="post" action="{% url 'abmelden' %}">{% csrf_token %}<button class="schlicht">Abmelden</button></form>
     </nav>
     {% endif %}
