@@ -149,6 +149,32 @@ frage() {
   printf -v "$name" '%s' "$wert"
 }
 
+hostname_erfassen() {
+  while true; do
+    frage HS_HOSTNAME "Hostname, unter dem die Anwendung im Browser erreichbar ist, z. B. register.example.de"
+    [ "$HS_HOSTNAME" = localhost ] && interaktiv && [ -z "${VORGABE[HS_HOSTNAME]-}" ] \
+      && { [ "$NEU" = 1 ] || [ -z "${GESPEICHERT[HS_HOSTNAME]-}" ]; } || return 0
+    echo "Mit localhost ist die Anwendung nur auf diesem Rechner selbst erreichbar, auch nicht über einen Reverse-Proxy."
+    ! bestaetigen "Wirklich nur zum Ausprobieren auf diesem Rechner?" || return 0
+    unset 'GESPEICHERT[HS_HOSTNAME]'
+  done
+}
+
+# Eine Installation, die nicht läuft, hat womöglich falsche Angaben. Sie sollen nicht still weitergelten.
+vorhandene_pruefen() {
+  [ -n "$VORHANDEN" ] && [ "$NEU" = 0 ] && interaktiv || return 0
+  local HS_PORT=${GESPEICHERT[HS_PORT]:-8000}
+  if [ "$VORHANDEN" = linux ]; then
+    ! linux_erreichbar 3 || return 0
+  else
+    [ -z "$(docker compose ps -q --status running web 2>/dev/null)" ] || return 0
+  fi
+  echo "Die vorhandene Installation läuft nicht. Bitte prüfe deshalb alle Angaben noch einmal, Daten bleiben erhalten."
+  NEU=1
+  unset 'GESPEICHERT[HS_ZERTIFIKAT]' 'GESPEICHERT[HS_PORT]'
+  [ "${GESPEICHERT[HS_HOSTNAME]-}" != localhost ] || unset 'GESPEICHERT[HS_HOSTNAME]' 'GESPEICHERT[HS_MAIL_ABSENDER]'
+}
+
 angaben_erfassen() {
   if interaktiv && { [ "$NEU" = 1 ] || [ ${#GESPEICHERT[@]} = 0 ]; }; then
     echo "HagenSicher einrichten. Mit der Eingabetaste übernimmst du den Vorschlag in Klammern."
@@ -157,7 +183,7 @@ angaben_erfassen() {
   if [ -n "$VORHANDEN" ] && [ "$HS_ART" != "$VORHANDEN" ]; then
     fehler "HagenSicher ist hier schon mit der Art $VORHANDEN installiert. Ein Wechsel ist nicht möglich."
   fi
-  frage HS_HOSTNAME "Hostname, unter dem die Anwendung im Browser erreichbar ist, z. B. register.example.de"
+  hostname_erfassen
   if [ "$HS_HOSTNAME" = localhost ]; then
     # Auf localhost sind nur diese beiden Varianten sinnvoll.
     [ "${GESPEICHERT[HS_ZERTIFIKAT]-}" = auto ] && unset 'GESPEICHERT[HS_ZERTIFIKAT]'
@@ -165,7 +191,7 @@ angaben_erfassen() {
     [[ "$HS_ZERTIFIKAT" =~ ^(ohne|eigen)$ ]] || fehler "Für $HS_ZERTIFIKAT ist ein echter Hostname nötig."
   else
     [ "${GESPEICHERT[HS_ZERTIFIKAT]-}" = ohne ] && unset 'GESPEICHERT[HS_ZERTIFIKAT]'
-    frage HS_ZERTIFIKAT "HTTPS: proxy (vorhandener Reverse-Proxy), auto (Let's Encrypt) oder eigen (eigenes Zertifikat)" proxy
+    frage HS_ZERTIFIKAT "HTTPS: proxy (dein Reverse-Proxy, z. B. nginx, übernimmt es), auto (Zertifikat von Let's Encrypt hier) oder eigen (eigenes Zertifikat hier)" proxy
     [ "$HS_ZERTIFIKAT" != ohne ] || fehler "Ohne HTTPS ist nur localhost erlaubt."
   fi
   HS_BIND=127.0.0.1 HS_PROXY_IP=''
@@ -181,6 +207,9 @@ angaben_erfassen() {
   fi
   if [ "$HS_ZERTIFIKAT" = ohne ]; then HS_HTTPS=0; else HS_HTTPS=1; fi
   frage HS_PORT "Port der Anwendung" 8000
+  if [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ && "$HS_PORT" =~ ^0*(80|443)$ ]]; then
+    fehler "Die Ports 80 und 443 braucht hier der Webserver für HTTPS. Bitte einen anderen Port wählen, z. B. 8000."
+  fi
 
   frage HS_MAIL "E-Mail-Versand: extern (vorhandener Mailserver) oder eigen (wird hier eingerichtet)" eigen
   if [ "$HS_HOSTNAME" = localhost ]; then
@@ -366,7 +395,7 @@ Richte deinen Reverse-Proxy so ein:
 PROXY
     [ -n "$HS_PROXY_IP" ] || warnung "Port $HS_PORT ist für alle Rechner im Netz offen und nicht verschlüsselt. Beschränke ihn mit HS_PROXY_IP oder einer Firewall auf den Proxy."
   fi
-  if [ -z "${GESPEICHERT[HS_SICHERUNG_KENNWORT]-}" ]; then
+  if [ -n "$ADMIN_LINK" ] || [ -z "${GESPEICHERT[HS_SICHERUNG_KENNWORT]-}" ]; then
     printf '\nKennwort der Datensicherung (bitte außerhalb dieses Servers aufbewahren, ohne es ist keine Sicherung lesbar):\n\n  %s\n' "$HS_SICHERUNG_KENNWORT"
   fi
   if [ -n "$ADMIN_LINK" ]; then
@@ -642,9 +671,9 @@ linux_installieren() {
       ln -sfn "$bisher" "$ZIEL/aktuell"
       systemctl restart hagensicher || true
       rm -rf "$neu"
-      fehler "Die neue Fassung startet nicht. Die bisherige läuft wieder. Sicherung: /var/backups/hagensicher"
+      linux_erreichbar && fehler "Die neue Fassung startet nicht. Die bisherige läuft wieder. Sicherung: /var/backups/hagensicher"
     fi
-    fehler "Die Anwendung startet nicht."
+    fehler "Die Anwendung startet nicht (Adresse $HS_BIND, Port $HS_PORT). Rufe das Skript erneut auf, dann kannst du alle Angaben ändern."
   fi
   linux_caddy
 
@@ -685,7 +714,7 @@ DIENST
 
 linux_erreichbar() {
   local i
-  for i in $(seq 20); do
+  for i in $(seq "${1:-20}"); do
     "$ZIEL/aktuell/.venv/bin/python" -c "import urllib.request; urllib.request.urlopen('http://localhost:$HS_PORT/zustand/', timeout=3)" \
       >/dev/null 2>&1 && return 0
     sleep 1
@@ -761,5 +790,6 @@ fi
 
 ERSTLAUF=0
 [ -n "$VORHANDEN" ] || ERSTLAUF=1
+vorhandene_pruefen
 angaben_erfassen
 "${HS_ART}_installieren"

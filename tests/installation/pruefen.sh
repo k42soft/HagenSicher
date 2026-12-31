@@ -168,7 +168,9 @@ ueber_ip() { curl --noproxy '*' -s -o "$arbeit/seite" -w '%{http_code}' -H "Host
 installiere HS_ZERTIFIKAT=proxy HS_PROXY_IP="$ip,172.16.0.0/12"
 pruefe "Proxy erreicht die Anwendung über die IP $ip" test "$(ueber_ip)" = 200
 pruefe "Cookies nur über HTTPS" test -n "$(curl --noproxy '*' -si -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip:8000/anmelden/" | grep -i '^set-cookie:.*secure')"
-installiere HS_PROXY_IP=192.0.2.1
+installiere HS_PORT=80
+pruefe "Auch Port 80 ist möglich" test "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip/anmelden/")" = 200
+installiere HS_PORT=8000 HS_PROXY_IP=192.0.2.1
 pruefe "Andere Rechner werden abgewiesen" test "$(ueber_ip)" = 403
 installiere HS_ZERTIFIKAT=eigen HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem"
 pruefe "Wieder mit eigenem Zertifikat" https_ok
