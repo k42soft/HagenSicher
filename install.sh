@@ -418,7 +418,7 @@ docker_installieren() {
     mkdir -p sicherungen && chmod 700 sicherungen
     (umask 077; docker compose exec -T db pg_dump -U hagensicher -Fc hagensicher > sicherungen/neu.dump) \
       || fehler "Die Sicherung ist fehlgeschlagen. Es wurde nichts verändert."
-    # Nur die jüngste Sicherung bleibt, damit gelöschte Personen nicht darin überdauern.
+    # Nach gelungener Aktualisierung verschwindet sie, damit gelöschte Personen nicht darin überdauern.
     mv sicherungen/neu.dump sicherungen/vor-aktualisierung.dump
   fi
 
@@ -451,6 +451,7 @@ docker_installieren() {
     mailhinweise "$(docker compose exec -T mail cat "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt" | dkim_wert)"
   fi
   verwaltung_einrichten docker_manage
+  rm -f sicherungen/vor-aktualisierung.dump
   testmail docker_manage
   abschluss
 }
@@ -619,6 +620,7 @@ linux_installieren() {
 
   if [ "$HS_MAIL" = eigen ]; then mailhinweise "$(dkim_wert < "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt")"; fi
   verwaltung_einrichten hagensicher
+  rm -f /var/backups/hagensicher/vor-aktualisierung.dump
   testmail hagensicher
   abschluss
 }

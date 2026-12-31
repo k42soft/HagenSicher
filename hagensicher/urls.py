@@ -30,6 +30,9 @@ urlpatterns = [
         konten.benutzer_aktion,
         name="benutzer_aktion",
     ),
+    path(
+        "benutzer/<int:pk>/ausscheiden/", konten.benutzer_ausscheiden, name="benutzer_ausscheiden"
+    ),
     path("abfrage/", register.abfrage, name="abfrage"),
     path("erfassen/", register.erfassen, name="erfassen"),
     path("eintrag/<int:pk>/aendern/", register.aendern, name="eintrag_aendern"),

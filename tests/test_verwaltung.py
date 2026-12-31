@@ -14,10 +14,17 @@ from django.utils import timezone
 from freezegun import freeze_time
 
 from audit.models import Eintrag, protokollieren
+from konten.models import Benutzer
 from konten.nachrichten import sofort_senden
 from register.models import Aenderung, Person
-from verwaltung.models import Einstellungen, Zustand
-from verwaltung.sicherung import gpg, oeffentlicher_schluessel, vorbereiten
+from verwaltung.models import Einstellungen, GeloeschteNummer, Zustand
+from verwaltung.sicherung import (
+    SicherungFehler,
+    gpg,
+    oeffentlicher_schluessel,
+    saeubern,
+    vorbereiten,
+)
 from verwaltung.ueberwachung import uebersicht, zertifikat_pruefen
 
 pytestmark = pytest.mark.django_db
@@ -119,10 +126,11 @@ def sicherungsordner(settings, tmp_path):
     return tmp_path / "sicherungen"
 
 
-def falscher_dump(tmp_path, monkeypatch, ende=0):
+def falscher_dump(tmp_path, monkeypatch, ende=0, inhalt="inhalt-der-datenbank"):
     """pg_dump der Testumgebung kann älter sein als die Datenbank, deshalb ein Ersatz."""
     programm = tmp_path / "pg_dump"
-    programm.write_text(f"#!/bin/sh\necho inhalt-der-datenbank\nexit {ende}\n")
+    (tmp_path / "inhalt").write_text(inhalt + "\n")
+    programm.write_text(f"#!/bin/sh\ncat {tmp_path / 'inhalt'}\nexit {ende}\n")
     programm.chmod(0o755)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
 
@@ -142,7 +150,7 @@ def test_gescheiterte_sicherung_hinterlaesst_keine_datei(sicherungsordner, tmp_p
     falscher_dump(tmp_path, monkeypatch, ende=1)
     with pytest.raises(CommandError):
         call_command("sicherung")
-    assert not [d for d in sicherungsordner.iterdir() if d.is_file()]
+    assert not list(sicherungsordner.glob("hagensicher-*"))
     assert not Zustand.objects.get(bereich="sicherung").in_ordnung
 
 
@@ -230,6 +238,138 @@ def test_kopie_auf_sftp_server(sftp_server, tmp_path, monkeypatch):
     assert (alt.exists(), fremd.exists()) == (False, True)
     assert len(list(ablage.glob("*.gpg"))) == 1
     assert "localhost" in Zustand.objects.get(bereich="sicherung").text
+
+
+# ------------------------------- Gelöschte Einträge in den Sicherungen
+
+ABZUG = """COPY public.audit_eintrag (id, art) FROM stdin;
+7\tabfrage
+\\.
+COPY public.register_aenderung (id, person_id, alt) FROM stdin;
+7\t8\tbleibt-verlauf
+9\t7\tgeheim-verlauf
+\\.
+COPY public.register_person (id, vorname) FROM stdin;
+7\tgeheim-person
+8\tbleibt-person
+77\tbleibt-auch
+\\."""
+
+
+def klartext(datei, tmp_path):
+    p = gpg("--homedir", tmp_path, "--decrypt", datei, stdout=subprocess.PIPE)
+    return p.communicate()[0].decode()
+
+
+def test_geloeschter_eintrag_verschwindet_aus_allen_sicherungen(
+    sftp_server, sicherungsordner, tmp_path, monkeypatch
+):
+    ziel, ablage = sftp_server
+    falscher_dump(tmp_path, monkeypatch, inhalt=ABZUG)
+    call_command("sicherung_einstellen", "ja", ziel)
+    call_command("sicherung")
+    (lokal,) = sicherungsordner.glob("*.gpg")
+    assert "geheim" in klartext(lokal, tmp_path)
+    GeloeschteNummer.objects.create(nummer=7)
+    saeubern(Einstellungen.laden())
+    for datei in (lokal, ablage / lokal.name):
+        text = klartext(datei, tmp_path)
+        assert "geheim" not in text
+        assert text.count("bleibt") == 3
+        assert "7\tabfrage" in text
+    assert not GeloeschteNummer.objects.exists()
+    assert not list(ablage.glob("*.teil"))
+
+
+def test_saeubern_wird_nachgeholt(sicherungsordner, tmp_path, monkeypatch):
+    falscher_dump(tmp_path, monkeypatch, inhalt=ABZUG)
+    call_command("sicherung")
+    call_command("sicherung_einstellen", "nein", "a@127.0.0.1:1")
+    GeloeschteNummer.objects.create(nummer=7)
+    with pytest.raises(SicherungFehler):
+        saeubern(Einstellungen.laden())
+    assert GeloeschteNummer.objects.exists()
+    assert any(z.in_ordnung is False for z in uebersicht())
+    Einstellungen.objects.update(sftp_host="")
+    saeubern(Einstellungen.laden())
+    assert not GeloeschteNummer.objects.exists()
+    assert all(z.in_ordnung is not False for z in uebersicht())
+
+
+def test_sicherung_im_frueheren_format_wird_ersetzt(sicherungsordner, tmp_path, monkeypatch):
+    falscher_dump(tmp_path, monkeypatch)
+    call_command("sicherung_einstellen", "ja")
+    sicherungsordner.mkdir()
+    frueher = sicherungsordner / f"hagensicher-{timezone.localtime():%Y%m%d}-000000.dump.gpg"
+    frueher.touch()
+    GeloeschteNummer.objects.create(nummer=7)
+    saeubern(Einstellungen.laden())
+    assert not frueher.exists()
+    assert len(list(sicherungsordner.glob("*.sql.gpg"))) == 1
+
+
+def test_jedes_loeschen_wird_vorgemerkt(person):
+    alt, jung = person(400), person(1)
+    call_command("loeschlauf")
+    assert list(GeloeschteNummer.objects.values_list("nummer", flat=True)) == [alt.pk]
+    nummer = jung.pk
+    jung.delete()
+    assert GeloeschteNummer.objects.filter(nummer=nummer).exists()
+
+
+# ------------------------------------------------------ Ausgeschiedene Benutzer
+
+
+def test_konto_verschwindet_mit_dem_letzten_eintrag(als, person):
+    p = person(1)
+    weg = p.erfasst_von
+    fremd = person(1)
+    Aenderung.objects.create(
+        person=fremd, benutzer=weg, orgakennziffer=weg.orgakennziffer, feld="grund", alt="", neu=""
+    )
+    protokollieren(Art.ANMELDUNG, weg)
+    admin = als("admin")
+    seite = f"/benutzer/{weg.pk}/ausscheiden/"
+    assert "<strong>1</strong>" in admin.get(seite).text
+    admin.post(seite)
+    weg.refresh_from_db()
+    assert (weg.is_active, weg.ausgeschieden) == (False, True)
+
+    Person.objects.filter(pk=p.pk).update(erfasst_am=timezone.now() - timezone.timedelta(days=366))
+    call_command("loeschlauf")
+    assert not Benutzer.objects.filter(pk=weg.pk).exists()
+    assert Aenderung.objects.filter(orgakennziffer=weg.orgakennziffer, benutzer=None).exists()
+    audit = als("auditor").get("/audit/", {"kennziffer": weg.orgakennziffer}).text
+    assert "Gelöschtes Konto" in audit
+    assert weg.nachname not in audit
+    daten = {"email": "neu@example.com", "vorname": "A", "nachname": "B", "rolle": "benutzer"}
+    daten["orgakennziffer"] = weg.orgakennziffer
+    assert "war es früher" in admin.post("/benutzer/neu/", daten).text
+
+
+def test_loeschen_von_hand_entfernt_das_konto_sofort(als, person):
+    p = person(1)
+    Benutzer.objects.filter(pk=p.erfasst_von_id).update(is_active=False, ausgeschieden=True)
+    c = als()
+    c.post("/abfrage/", {"nachname": "Beispiel", "vorname": "Test", "grund": "x"})
+    c.post(f"/eintrag/{p.pk}/loeschen/", {"begruendung": "x"})
+    assert not Benutzer.objects.filter(pk=p.erfasst_von_id).exists()
+
+
+def test_gesperrte_und_eigene_konten_bleiben(als, konto):
+    gesperrt = konto()
+    Benutzer.objects.filter(pk=gesperrt.pk).update(is_active=False)
+    admin = als("admin")
+    admin.post(f"/benutzer/{admin.benutzer.pk}/ausscheiden/")
+    call_command("loeschlauf")
+    assert Benutzer.objects.filter(pk__in=[gesperrt.pk, admin.benutzer.pk]).count() == 2
+
+
+def test_konto_ohne_eintraege_wird_sofort_geloescht(als, konto):
+    weg = konto("auditor")
+    als("admin").post(f"/benutzer/{weg.pk}/ausscheiden/")
+    assert not Benutzer.objects.filter(pk=weg.pk).exists()
+    assert Eintrag.objects.get(art=Art.KONTO_GELOESCHT).angaben["konto"] == weg.pk
 
 
 # --------------------------------------------------------------- Überwachung

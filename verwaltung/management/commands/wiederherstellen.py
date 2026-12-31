@@ -6,7 +6,8 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
-from verwaltung.sicherung import SicherungFehler, wiederherstellen
+from verwaltung.models import Einstellungen
+from verwaltung.sicherung import SicherungFehler, saeubern, wiederherstellen
 
 
 class Command(BaseCommand):
@@ -35,4 +36,8 @@ class Command(BaseCommand):
         # Ältere Sicherungen können ältere Tabellen und inzwischen abgelaufene Einträge enthalten.
         call_command("migrate", interactive=False, verbosity=0)
         call_command("loeschlauf", stdout=self.stdout)
+        try:
+            saeubern(Einstellungen.laden())
+        except SicherungFehler as fehler:
+            self.stderr.write(str(fehler))
         self.stdout.write("Die Datensicherung ist wiederhergestellt.")

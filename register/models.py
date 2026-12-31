@@ -6,10 +6,12 @@ from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 from register.schreibweise import suchformen
-from verwaltung.models import Einstellungen
+from verwaltung.models import Einstellungen, GeloeschteNummer
 
 
 def name_pruefen(wert):
@@ -76,11 +78,17 @@ class Person(models.Model):
         super().save(*args, **kwargs)
 
 
+@receiver(post_delete, sender=Person)
+def aus_sicherungen_entfernen(instance, **kwargs):
+    GeloeschteNummer.objects.get_or_create(nummer=instance.pk)
+
+
 class Aenderung(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="aenderungen")
     zeitpunkt = models.DateTimeField(auto_now_add=True)
+    # Leer, wenn das Konto gelöscht ist. Die Orgakennziffer bleibt stehen.
     benutzer = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
     )
     orgakennziffer = models.CharField(max_length=50)
     feld = models.CharField(max_length=20)

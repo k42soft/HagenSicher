@@ -10,5 +10,7 @@
 {% if not selbst %}
 {% if konto.faktor_aktiv %}<form method="post" action="{% url 'benutzer_aktion' konto.pk 'faktor' %}">{% csrf_token %}<button class="zweitrangig">Zweiten Faktor entfernen</button></form>{% endif %}
 <form method="post" action="{% url 'benutzer_aktion' konto.pk 'sperren' %}">{% csrf_token %}<button class="zweitrangig">{% if konto.is_active %}Konto sperren{% else %}Konto entsperren{% endif %}</button></form>
-{% endif %}</div>{% endif %}
+{% if not konto.ausgeschieden %}<a href="{% url 'benutzer_ausscheiden' konto.pk %}">Benutzer ist ausgeschieden</a>{% endif %}
+{% endif %}</div>
+{% if konto.ausgeschieden %}<p>Ausgeschieden. Das Konto wird gelöscht, sobald kein Eintrag im Register mehr von ihm stammt.</p>{% endif %}{% endif %}
 {% endblock %}

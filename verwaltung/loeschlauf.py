@@ -4,6 +4,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from audit.models import Eintrag, protokollieren
+from konten.ausscheiden import ausgeschiedene_loeschen
 from register.models import Person
 
 
@@ -27,5 +28,6 @@ def loeschlauf(einstellungen):
         for name, menge in mengen.items():
             anzahl[name] = menge.count()
             menge.delete()
+        ausgeschiedene_loeschen()
         protokollieren(Eintrag.Art.LOESCHLAUF, felder=anzahl)
     return anzahl

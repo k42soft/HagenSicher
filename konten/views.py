@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from audit.models import Eintrag, protokollieren
 from konten import formulare, nachrichten
+from konten.ausscheiden import ausgeschiedene_loeschen, eigene_eintraege
 from konten.models import Benutzer
 from konten.rechte import ALLE_ROLLEN, Rolle, angemeldet, nur_fuer, oeffentlich
 from verwaltung.models import Einstellungen
@@ -362,7 +363,8 @@ def benutzer_aktion(request, pk, aktion):
     with transaction.atomic():
         if aktion == "sperren" and konto != request.user:
             konto.is_active = not konto.is_active
-            konto.save(update_fields=["is_active"])
+            konto.ausgeschieden = False
+            konto.save(update_fields=["is_active", "ausgeschieden"])
             protokollieren(
                 Art.KONTO_GEAENDERT, request.user, konto=pk, felder={"aktiv": konto.is_active}
             )
@@ -382,6 +384,29 @@ def benutzer_aktion(request, pk, aktion):
         else:
             messages.error(request, "Das ist für dieses Konto nicht möglich.")
     return redirect("benutzer_bearbeiten", pk)
+
+
+@nur_admin
+@formular_seite
+@transaction.atomic
+def benutzer_ausscheiden(request, pk):
+    konto = get_object_or_404(Benutzer.objects.select_for_update(), pk=pk)
+    if konto == request.user:
+        messages.error(request, "Das ist für dein eigenes Konto nicht möglich.")
+        return redirect("benutzer_bearbeiten", pk)
+    anzahl = eigene_eintraege(konto)
+    if request.method == "POST":
+        konto.is_active = False
+        konto.ausgeschieden = True
+        konto.save(update_fields=["is_active", "ausgeschieden"])
+        protokollieren(Art.KONTO_GEAENDERT, request.user, konto=pk, felder={"ausgeschieden": True})
+        ausgeschiedene_loeschen()
+        if Benutzer.objects.filter(pk=pk).exists():
+            messages.success(request, f"{konto} ist als ausgeschieden markiert.")
+        else:
+            messages.success(request, f"Das Konto von {konto} ist gelöscht.")
+        return redirect("benutzer_liste")
+    return render(request, "konten/ausscheiden.html", {"konto": konto, "anzahl": anzahl})
 
 
 def zugriff_verweigert(request, exception=None):

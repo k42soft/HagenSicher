@@ -25,6 +25,6 @@ Nötig sind der Nachname, dazu Vorname oder Geburtsdatum, und der Grund der Abfr
 
 ## Eintrag ändern oder löschen
 
-Beides geht 15 Minuten lang nach einer Abfrage, direkt beim Treffer, und braucht eine Begründung. Änderungen bleiben mit altem und neuem Wert sichtbar. Gelöschte Einträge sind in der Anwendung sofort und endgültig weg.
+Beides geht 15 Minuten lang nach einer Abfrage, direkt beim Treffer, und braucht eine Begründung. Änderungen bleiben mit altem und neuem Wert sichtbar. Gelöschte Einträge sind sofort und endgültig weg, auch aus den Datensicherungen.
 
 Einträge verschwinden nach Ablauf der Speicherfrist von selbst. Eine Änderung verlängert die Frist nicht.

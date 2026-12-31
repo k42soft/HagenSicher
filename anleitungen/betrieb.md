@@ -61,7 +61,16 @@ sudo docker compose exec web python manage.py wiederherstellen --anderes-kennwor
 sudo docker compose exec web rm /var/lib/hagensicher/sicherungen/alt.gpg
 ```
 
-**Gelöschte Einträge:** Sie stecken bis zu 14 Tage lang noch in den Sicherungen und tauchen nach einer Wiederherstellung wieder auf. Lösche sie dann erneut. Abgelaufene Einträge entfernt die Anwendung dabei selbst.
+### Gelöschte Einträge
+
+Wird ein Eintrag im Register gelöscht, entfernt ihn die Anwendung gleich danach auch aus allen Sicherungen auf dem Server und dem SFTP-Server. **Er lässt sich dann nicht wiederherstellen.** Ist der SFTP-Server gerade nicht erreichbar, holt die Anwendung das nach, spätestens in der nächsten Nacht, und meldet bis dahin eine Störung.
+
+Nicht erfasst sind:
+
+- Kopien der Sicherungen, die du selbst an andere Orte gelegt hast
+- Sicherungen auf einem früheren SFTP-Ziel oder von einem früheren Server. Lösche sie von Hand, sobald du sie nicht mehr brauchst.
+- Suchbegriffe im Audit. Sie gehören zur protokollierten Abfrage und verschwinden mit der Speicherfrist des Audits.
+- Namen gelöschter Konten. Sie stehen noch bis zu 14 Tage in den Sicherungen.
 
 Probiere die Wiederherstellung einmal auf einem zweiten Server aus, bevor du sie brauchst.
 
@@ -70,7 +79,7 @@ Probiere die Wiederherstellung einmal auf einem zweiten Server aus, bevor du sie
 - **Port der Anwendung:** Gib bei der Installation die IP-Adresse des Reverse-Proxys an oder sperre den Port in der Firewall für alle anderen. Docker umgeht dabei die Regeln von `ufw`. Nutze deshalb `HS_PROXY_IP` oder die Firewall deines Netzes.
 - **Reverse-Proxy:** Er muss `X-Forwarded-Proto` selbst setzen und Werte von außen verwerfen. Begrenze dort auch die Zahl der Anfragen je Adresse an `/anmelden/` und `/passwort-vergessen/`. Die Anwendung sperrt nur einzelne Konten nach Fehlversuchen.
 - **Zugang zum Server:** Wer dort Administratorrechte hat, kann alle Daten und auch das Audit verändern. Halte diesen Kreis klein.
-- **Aktualisierungen:** Installiere die des Betriebssystems regelmäßig und HagenSicher wie in der [README](../README.md#aktualisieren-ändern-entfernen) beschrieben. Der Stand vor der letzten Aktualisierung liegt **unverschlüsselt** auf dem Server und ist nur für root lesbar.
+- **Aktualisierungen:** Installiere die des Betriebssystems regelmäßig und HagenSicher wie in der [README](../README.md#aktualisieren-ändern-entfernen) beschrieben. Währenddessen liegt eine unverschlüsselte Kopie der Datenbank auf dem Server, nur für root lesbar. Nach Erfolg wird sie gelöscht. Schlägt die Aktualisierung fehl, bleibt sie in `/var/backups/hagensicher` oder `/opt/hagensicher-quelle/sicherungen` liegen.
 
 ## Wenn etwas nicht geht
 

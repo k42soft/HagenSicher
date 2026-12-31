@@ -10,7 +10,8 @@ Du verwaltest Benutzer und Einstellungen. Personen abfragen oder das Audit lesen
 | Einladung abgelaufen | Konto öffnen, **Einladung erneut senden** |
 | Passwort vergessen | Die Person fordert selbst einen Link an, oder du wählst **Link für neues Passwort senden** |
 | Gerät für den zweiten Faktor verloren | Konto öffnen, **Zweiten Faktor entfernen**. Prüfe vorher auf einem anderen Weg, wer dich darum bittet. |
-| Jemand scheidet aus | Konto öffnen, **Konto sperren**. Offene Sitzungen enden sofort. |
+| Zugang vorübergehend sperren | Konto öffnen, **Konto sperren**. Offene Sitzungen enden sofort. |
+| Jemand scheidet aus | Konto öffnen, **Benutzer ist ausgeschieden**. Das Konto ist sofort gesperrt und wird endgültig gelöscht, sobald kein Eintrag im Register mehr von ihm stammt. |
 
 Die Orgakennziffer gehört fest zu einer Person und wird nie neu vergeben.
 

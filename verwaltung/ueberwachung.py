@@ -46,8 +46,8 @@ def uebersicht():
     erwartet = {Bereich.LOESCHLAUF}
     if Einstellungen.laden().sicherung_aktiv:
         erwartet.add(Bereich.SICHERUNG)
-    else:
-        vorhanden.pop(Bereich.SICHERUNG, None)
+    elif Bereich.SICHERUNG in vorhanden and vorhanden[Bereich.SICHERUNG].in_ordnung:
+        del vorhanden[Bereich.SICHERUNG]
     ergebnis = []
     for bereich in Bereich:
         z = vorhanden.get(bereich)

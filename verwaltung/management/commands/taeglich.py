@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from konten.models import Benutzer
 from konten.nachrichten import sofort_senden
 from verwaltung.models import Einstellungen, Zustand
-from verwaltung.sicherung import SicherungFehler, sichern
+from verwaltung.sicherung import SicherungFehler, alte_entfernen, saeubern, sichern
 from verwaltung.ueberwachung import uebersicht, zertifikat_pruefen
 
 logger = logging.getLogger(__name__)
@@ -23,11 +23,11 @@ class Command(BaseCommand):
             logger.exception("Der Löschlauf ist fehlgeschlagen")
             Zustand.melden(Zustand.Bereich.LOESCHLAUF, False, "Der Löschlauf ist fehlgeschlagen.")
         einstellungen = Einstellungen.laden()
-        if einstellungen.sicherung_aktiv:
+        for aufgabe in (saeubern, sichern if einstellungen.sicherung_aktiv else alte_entfernen):
             try:
-                sichern(einstellungen)
+                aufgabe(einstellungen)
             except SicherungFehler:
-                logger.exception("Die Datensicherung ist fehlgeschlagen")
+                logger.exception("Die Datensicherung ist gestört")
         zertifikat_pruefen()
         gestoert = [z for z in uebersicht() if z.in_ordnung is False]
         if gestoert:
