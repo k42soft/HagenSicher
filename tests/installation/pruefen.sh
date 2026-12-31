@@ -129,6 +129,16 @@ befehl wiederherstellen --ja "$datei"
 pruefe "Geänderte Sicherung lässt sich einspielen" test "$(sql 'SELECT nachname FROM register_person')" = Bleibt
 
 schritt "Wechsel zum eigenen Mailserver"
+if [ "$art" = linux ]; then
+  # Wie in den Vorlagen für LXC-Container: Postfix ist da und lauscht nur lokal.
+  echo "postfix postfix/main_mailer_type select Local only" | debconf-set-selections
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postfix >/dev/null 2>&1
+  postconf -e 'inet_interfaces = loopback-only' 'relayhost = mail.example.net'
+  systemctl restart postfix
+  if installiere HS_MAIL=eigen 2>"$arbeit/fehler"; then exit 1; fi
+  pruefe "Eingerichteter Mailserver bleibt unverändert" test "$(postconf -h relayhost)" = mail.example.net
+  postconf -e 'relayhost ='
+fi
 installiere HS_MAIL=eigen HS_TESTMAIL_AN=ziel@example.com | tee "$arbeit/ausgabe"
 pruefe "DKIM-Eintrag wird angezeigt" grep -q 'v=DKIM1.*p=MII' "$arbeit/ausgabe"
 pruefe "Testnachricht angenommen" grep -q 'angenommen' "$arbeit/ausgabe"
@@ -143,6 +153,9 @@ pruefe "Nachricht ist signiert" grep -q '^DKIM-Signature:.*d=example.com' "$arbe
 im_mail postsuper -d ALL
 im_mail postconf -X defer_transports
 if [ "$art" = linux ]; then
+  pruefe "Alte Einstellungen von Postfix sind gesichert" test -s /etc/postfix/main.cf.vor-hagensicher
+  pruefe "Postfix darf nach außen senden" test "$(postconf -h default_transport)" = smtp
+  pruefe "Datenbank speichert Umlaute richtig" test "$(sql 'SHOW server_encoding')" = UTF8
   pruefe "Mailserver lauscht nur lokal" test -z "$(ss -ltnH 'sport = :25' | awk '$4 !~ /^(127\.0\.0\.1|\[::1\]):25$/')"
 else
   pruefe "Mailserver hat keinen offenen Port" test -z "$(docker compose port mail 25 2>/dev/null | grep -v ':0$' || true)"
