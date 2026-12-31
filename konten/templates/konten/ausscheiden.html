@@ -1,0 +1,11 @@
+{% extends "basis.html" %}
+{% block titel %}{{ konto }} ist ausgeschieden{% endblock %}
+{% block inhalt %}
+<h1>Ist {{ konto }} ausgeschieden?</h1>
+<p>Das Konto wird sofort gesperrt.</p>
+{% if anzahl %}<p>Von diesem Konto stammen noch <strong>{{ anzahl }}</strong> Einträge im Register. Sobald der letzte davon gelöscht ist, wird auch das Konto endgültig gelöscht. Bis dahin kannst du es wieder entsperren.</p>
+{% else %}<p>Von diesem Konto stammt kein Eintrag mehr im Register. Es wird deshalb <strong>jetzt endgültig gelöscht</strong>.</p>{% endif %}
+<p>Das Audit zeigt danach statt des Namens die Orgakennziffer. Sie wird nie neu vergeben.</p>
+<form method="post">{% csrf_token %}
+<button class="gefahr">{% if anzahl %}Als ausgeschieden markieren{% else %}Konto endgültig löschen{% endif %}</button> <a href="{% url 'benutzer_bearbeiten' konto.pk %}">Abbrechen</a></form>
+{% endblock %}

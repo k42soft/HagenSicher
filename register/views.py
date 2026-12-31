@@ -10,11 +10,13 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
 from audit.models import Eintrag, protokollieren
+from konten.ausscheiden import ausgeschiedene_loeschen
 from konten.models import Benutzer
 from konten.rechte import Rolle, nur_fuer
 from register.formulare import AbfrageFormular, AenderungFormular, LoeschFormular, PersonFormular
 from register.models import Aenderung, Person
 from verwaltung.models import Einstellungen
+from verwaltung.sicherung import saeubern_im_hintergrund
 
 Art = Eintrag.Art
 nur_benutzer = nur_fuer(Rolle.BENUTZER)
@@ -181,6 +183,8 @@ def loeschen(request, pk):
     formular = LoeschFormular(request.POST or None)
     if request.method == "POST" and formular.is_valid():
         person.delete()
+        ausgeschiedene_loeschen()
+        transaction.on_commit(saeubern_im_hintergrund)
         protokollieren(
             Art.LOESCHUNG, request.user, grund=formular.cleaned_data["begruendung"], eintrag=pk
         )

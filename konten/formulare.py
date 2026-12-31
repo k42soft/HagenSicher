@@ -107,7 +107,7 @@ class BenutzerFormular(forms.ModelForm):
     def clean_orgakennziffer(self):
         wert = self.cleaned_data["orgakennziffer"]
         vergeben = VergebeneKennziffer.objects.filter(wert=wert.lower())
-        if vergeben.exclude(benutzer_id=self.instance.pk).exists():
+        if any(v.benutzer_id is None or v.benutzer_id != self.instance.pk for v in vergeben):
             raise forms.ValidationError(
                 "Diese Orgakennziffer gehört schon zu einer anderen Person oder war es früher."
             )

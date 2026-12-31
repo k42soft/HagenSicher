@@ -33,6 +33,8 @@ class Benutzer(AbstractBaseUser):
     )
     rolle = models.CharField("Rolle", max_length=20, choices=Rolle)
     is_active = models.BooleanField("Aktiv", default=True)
+    # Das Konto wird gelöscht, sobald kein Eintrag im Register mehr von ihm stammt.
+    ausgeschieden = models.BooleanField("Ausgeschieden", default=False)
     erstellt_am = models.DateTimeField(auto_now_add=True)
 
     fehlversuche = models.PositiveIntegerField(default=0)
@@ -130,7 +132,10 @@ class VergebeneKennziffer(models.Model):
     """Merkt sich jede je benutzte Orgakennziffer, damit sie niemand anderes erhält."""
 
     wert = models.CharField(max_length=50, unique=True)
-    benutzer = models.ForeignKey(Benutzer, on_delete=models.PROTECT, related_name="kennziffern")
+    # Leer, wenn das Konto gelöscht ist. Die Kennziffer bleibt trotzdem vergeben.
+    benutzer = models.ForeignKey(
+        Benutzer, on_delete=models.SET_NULL, null=True, related_name="kennziffern"
+    )
 
     def __str__(self):
         return self.wert

@@ -31,6 +31,7 @@ RECHTE = {
     "benutzer_neu": {"admin"},
     "benutzer_bearbeiten": {"admin"},
     "benutzer_aktion": {"admin"},
+    "benutzer_ausscheiden": {"admin"},
     "abfrage": {"benutzer"},
     "erfassen": {"benutzer"},
     "eintrag_aendern": {"benutzer"},

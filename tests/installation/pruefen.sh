@@ -94,7 +94,39 @@ installiere
 pruefe "Konfiguration unverändert" sha256sum --check --quiet "$arbeit/summe"
 pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42
 if [ "$art" = linux ]; then sicherung=/var/backups/hagensicher; else sicherung=sicherungen; fi
-pruefe "Sicherung vorhanden" test -s "$sicherung/vor-aktualisierung.dump"
+pruefe "Unverschlüsselte Sicherung ist wieder entfernt" test -d "$sicherung" -a ! -e "$sicherung/vor-aktualisierung.dump"
+
+schritt "Gelöschter Eintrag verschwindet aus den Sicherungen"
+befehl shell -c "
+from konten.models import Benutzer
+b = Benutzer(email='anna@example.com', vorname='A', nachname='B', orgakennziffer='B-1', rolle='benutzer')
+b.set_password('Leuchtturm-Kaffee-7')
+b.save()" >/dev/null
+rm -f "$arbeit/kekse"
+senden() { seite --data-urlencode "csrfmiddlewaretoken=$(marke)" "$@" >/dev/null; }
+seite "https://$name/anmelden/" >/dev/null
+senden -d email=anna@example.com -d passwort=Leuchtturm-Kaffee-7 "https://$name/anmelden/"
+for nachname in Verschwindet Bleibt; do
+  seite "https://$name/erfassen/" >/dev/null
+  senden -d vorname=Test -d "nachname=$nachname" -d geburtsdatum=1990-01-01 -d grund=x "https://$name/erfassen/"
+done
+datei=$(befehl sicherung | tr -d '\r' | tail -n1)
+inhalt() { befehl shell -c "
+import subprocess, tempfile
+from verwaltung.sicherung import gpg
+with tempfile.TemporaryDirectory() as h:
+    print(gpg('--homedir', h, '--decrypt', '$datei', stdout=subprocess.PIPE).communicate()[0].decode())" | sed -n '/^COPY public.register_person /,/^\\\.$/p'; }
+pruefe "Eintrag steht in der Sicherung" grep -q Verschwindet <<<"$(inhalt)"
+seite "https://$name/abfrage/" >/dev/null
+senden -d vorname=Test -d nachname=Verschwindet -d grund=x "https://$name/abfrage/"
+nummer=$(sed -n 's|.*/eintrag/\([0-9]*\)/loeschen/.*|\1|p' "$arbeit/seite" | head -n1)
+seite "https://$name/eintrag/$nummer/loeschen/" >/dev/null
+senden -d begruendung=x "https://$name/eintrag/$nummer/loeschen/"
+for _ in $(seq 20); do [ "$(sql 'SELECT count(*) FROM verwaltung_geloeschtenummer')" = 0 ] && break; sleep 1; done
+pruefe "Eintrag ist aus der Sicherung verschwunden" test -z "$(inhalt | grep Verschwindet)"
+pruefe "Andere Einträge sind noch darin" grep -q Bleibt <<<"$(inhalt)"
+befehl wiederherstellen --ja "$datei"
+pruefe "Geänderte Sicherung lässt sich einspielen" test "$(sql 'SELECT nachname FROM register_person')" = Bleibt
 
 schritt "Wechsel zum eigenen Mailserver"
 installiere HS_MAIL=eigen HS_TESTMAIL_AN=ziel@example.com | tee "$arbeit/ausgabe"

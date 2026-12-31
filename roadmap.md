@@ -26,7 +26,7 @@ Der Stand jedes Arbeitspakets steht im [Dashboard](https://k42soft.github.io/Hag
 
 ## Entscheidungen
 
-Alle sechzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
+Alle achtzehn Punkte sind entschieden (zuletzt am 31.12.2026) und im Plan eingearbeitet.
 
 | Nr. | Frage | Empfehlung | Alternativen | Nötig vor | Status |
 |---|---|---|---|---|---|
@@ -46,6 +46,8 @@ Alle sechzehn Punkte sind entschieden (30.12.2026) und im Plan eingearbeitet.
 | E14 | Braucht jede Abfrage einen Grund? | ja, Pflichtfeld | freiwillig; nein | Phase 3 | **entschieden:** wie empfohlen |
 | E15 | Wer darf Einträge berichtigen oder löschen? | Benutzer derselben Orgakennziffer | nur der Erfasser; niemand | Phase 3 | **entschieden:** alle Benutzer, Änderungen sind bei der Abfrage sichtbar |
 | E16 | Dürfen Benutzer Einträge vor Ablauf der Frist löschen? | ja, sofort und vollständig, mit Begründung | als gelöscht sichtbar; nur ändern | Phase 3 | **entschieden:** wie empfohlen |
+| E17 | Was passiert mit den Konten ausgeschiedener Benutzer? | löschen, wenn kein Audit-Eintrag mehr übrig ist | nur sperren; von Hand löschen | Phase 5 | **entschieden:** löschen direkt nach dem Löschen ihres letzten Eintrags im Register |
+| E18 | Wie lange dürfen Datensicherungen gelöschte Einträge enthalten? | einstellbar | 14 Tage; 7 Tage | Phase 5 | **entschieden:** nur so lange wie der Eintrag selbst, danach nicht wiederherstellbar |
 
 ## Installation
 

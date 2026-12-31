@@ -85,6 +85,15 @@ class Einstellungen(models.Model):
         return cls.objects.get_or_create(id=1)[0]
 
 
+class GeloeschteNummer(models.Model):
+    """Gelöschter Eintrag des Registers, der noch aus den Datensicherungen verschwinden muss."""
+
+    nummer = models.BigIntegerField(primary_key=True)
+
+    def __str__(self):
+        return str(self.nummer)
+
+
 class Zustand(models.Model):
     """Letzter Stand einer Aufgabe im Betrieb, für die Übersicht der Administratoren."""
 

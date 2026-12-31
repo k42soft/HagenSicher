@@ -73,7 +73,9 @@ bestaetigen() {
 # grep ohne -q, weil ein früher Abbruch mit pipefail als Fehler gelten würde.
 paket_da() { dpkg -s "$1" 2>/dev/null | grep '^Status: install ok' >/dev/null; }
 
-port_belegt() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+# Auch Programme, die nur auf einer bestimmten Adresse lauschen, belegen den Port.
+port_belegt() { [ -n "$(port_nutzer "$1")" ] || (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+port_nutzer() { ss -Htlnp "sport = :$1" 2>/dev/null || true; }
 
 # Liest einen Wert aus einer Konfigurationsdatei, ohne sie auszuführen.
 wert_aus() {
@@ -418,7 +420,7 @@ docker_installieren() {
     mkdir -p sicherungen && chmod 700 sicherungen
     (umask 077; docker compose exec -T db pg_dump -U hagensicher -Fc hagensicher > sicherungen/neu.dump) \
       || fehler "Die Sicherung ist fehlgeschlagen. Es wurde nichts verändert."
-    # Nur die jüngste Sicherung bleibt, damit gelöschte Personen nicht darin überdauern.
+    # Nach gelungener Aktualisierung verschwindet sie, damit gelöschte Personen nicht darin überdauern.
     mv sicherungen/neu.dump sicherungen/vor-aktualisierung.dump
   fi
 
@@ -451,6 +453,7 @@ docker_installieren() {
     mailhinweise "$(docker compose exec -T mail cat "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt" | dkim_wert)"
   fi
   verwaltung_einrichten docker_manage
+  rm -f sicherungen/vor-aktualisierung.dump
   testmail docker_manage
   abschluss
 }
@@ -527,7 +530,11 @@ linux_caddy() {
   grep -qxF "import $CADDY_KONFIG" /etc/caddy/Caddyfile || printf '\nimport %s\n' "$CADDY_KONFIG" >> /etc/caddy/Caddyfile
   leise caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
   leise systemctl enable caddy
-  leise systemctl restart caddy
+  if ! systemctl restart caddy; then
+    journalctl -u caddy -n 5 --no-pager >&2 || true
+    printf 'Programme auf Port 80 und 443:\n%s\n%s\n' "$(port_nutzer 80)" "$(port_nutzer 443)" >&2
+    fehler "Der Webserver startet nicht."
+  fi
 }
 
 linux_caddy_entfernen() {
@@ -619,6 +626,7 @@ linux_installieren() {
 
   if [ "$HS_MAIL" = eigen ]; then mailhinweise "$(dkim_wert < "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt")"; fi
   verwaltung_einrichten hagensicher
+  rm -f /var/backups/hagensicher/vor-aktualisierung.dump
   testmail hagensicher
   abschluss
 }

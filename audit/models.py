@@ -16,6 +16,7 @@ class Eintrag(models.Model):
         FAKTOR_AUS = "faktor_aus", "Zweiter Faktor entfernt"
         KONTO_NEU = "konto_neu", "Benutzer angelegt"
         KONTO_GEAENDERT = "konto_geaendert", "Benutzer geändert"
+        KONTO_GELOESCHT = "konto_geloescht", "Benutzer gelöscht"
         VERWEIGERT = "verweigert", "Zugriff verweigert"
         ERFASSUNG = "erfassung", "Person erfasst"
         ABFRAGE = "abfrage", "Abfrage"
@@ -32,7 +33,10 @@ class Eintrag(models.Model):
     benutzer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name="Benutzer",
-        on_delete=models.PROTECT,
+        # Die Kontonummer bleibt auch nach dem Löschen des Kontos stehen: Das Audit ist
+        # unveränderbar, deshalb darf die Datenbank den Wert nicht leeren.
+        on_delete=models.DO_NOTHING,
+        db_constraint=False,
         null=True,
         blank=True,
         related_name="+",

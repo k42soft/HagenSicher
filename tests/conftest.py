@@ -10,7 +10,8 @@ zaehler = itertools.count(1)
 
 
 @pytest.fixture(autouse=True)
-def testumgebung(settings, monkeypatch):
+def testumgebung(settings, monkeypatch, tmp_path):
+    settings.SICHERUNG_ORDNER = str(tmp_path / "sicherungen")
     settings.STORAGES = {
         **settings.STORAGES,
         "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
