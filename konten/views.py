@@ -261,10 +261,10 @@ def passwort_aendern(request):
 
 
 def faktor_adresse(geheimnis, email):
-    """Adresse für Authenticator-Apps, aufgebaut wie in Apples Anleitung für Prüfcodes.
+    """Adresse für Authenticator-Apps.
 
-    Apples App „Passwörter“ erwartet als issuer die Domain und sucht damit den passenden Login.
-    Andere Apps verlangen vor dem Doppelpunkt denselben Namen wie im issuer.
+    Manche Apps suchen mit dem issuer den passenden Login und erwarten dort die Domain.
+    Andere verlangen vor dem Doppelpunkt denselben Namen wie im issuer.
     """
     domain = urlsplit(settings.BASIS_URL).hostname
     werte = urlencode({"secret": geheimnis, "digits": 6, "period": 30, "issuer": domain})
@@ -302,7 +302,6 @@ def faktor_einrichten(request):
         {
             "formular": formular,
             "bild": segno.make(adresse, error="m").svg_data_uri(scale=5, border=4, light="#fff"),
-            "apple_adresse": f"apple-{adresse}",
             "geheimnis": geheimnis,
             "geheimnis_lesbar": " ".join(geheimnis[i : i + 4] for i in range(0, len(geheimnis), 4)),
             "pflicht": benutzer.faktor_ist_pflicht,
