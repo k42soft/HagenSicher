@@ -78,8 +78,8 @@ def test_ohne_anmeldung_zur_anmeldeseite(client):
     assert antwort.url == "/anmelden/?next=/benutzer/"
 
 
-def test_seiten_werden_nicht_zwischengespeichert(als):
-    assert als().get("/abfrage/").headers["Cache-Control"] == "no-store"
+def test_seiten_werden_weder_gespeichert_noch_unterwegs_veraendert(als):
+    assert als().get("/abfrage/").headers["Cache-Control"] == "no-store, no-transform"
 
 
 # ------------------------------------------------------------------ Anmeldung

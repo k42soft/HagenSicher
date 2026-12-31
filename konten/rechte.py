@@ -43,7 +43,8 @@ class RechteMiddleware:
     def __call__(self, request):
         antwort = self.get_response(request)
         # Personendaten dürfen nicht im Zwischenspeicher des Browsers bleiben.
-        antwort.headers.setdefault("Cache-Control", "no-store")
+        # no-transform: Dienste wie Cloudflare ersetzen E-Mail-Adressen sonst durch „email protected“.
+        antwort.headers.setdefault("Cache-Control", "no-store, no-transform")
         return antwort
 
     def process_view(self, request, view, args, kwargs):
