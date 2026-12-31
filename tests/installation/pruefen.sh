@@ -59,8 +59,9 @@ heil() { cp "$arbeit/wsgi.py" hagensicher/wsgi.py; }
 
 schritt "Gescheiterte Erstinstallation hinterlässt nichts"
 kaputt
-if installiere HS_ART="$art" HS_HOSTNAME=$name HS_PORT=8011 HS_ZERTIFIKAT=proxy HS_MAIL=eigen; then exit 1; fi
+if installiere HS_ART="$art" HS_HOSTNAME=$name HS_PORT=8011 HS_ZERTIFIKAT=proxy HS_MAIL=eigen 2>&1 | tee "$arbeit/ausgabe"; then exit 1; fi
 heil
+pruefe "Gescheitert erst beim Start" grep -q "startet nicht" "$arbeit/ausgabe"
 pruefe "Keine Angaben gespeichert" test ! -e "$konfig"
 if [ "$art" = linux ]; then
   pruefe "Keine Dateien übrig" test -z "$(ls -d /etc/hagensicher /opt/hagensicher /var/lib/hagensicher /etc/dkim /etc/systemd/system/hagensicher* /usr/local/bin/hagensicher 2>/dev/null)"
@@ -184,9 +185,12 @@ ueber_ip() { curl --noproxy '*' -s -o "$arbeit/seite" -w '%{http_code}' -H "Host
 installiere HS_ZERTIFIKAT=proxy HS_PROXY_IP="$ip,172.16.0.0/12"
 pruefe "Proxy erreicht die Anwendung über die IP $ip" test "$(ueber_ip)" = 200
 pruefe "Cookies nur über HTTPS" test -n "$(curl --noproxy '*' -si -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip:8000/anmelden/" | grep -i '^set-cookie:.*secure')"
-installiere HS_PORT=80
-pruefe "Auch Port 80 ist möglich" test "$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' -H "Host: $name" -H 'X-Forwarded-Proto: https' "http://$ip/anmelden/")" = 200
-installiere HS_PORT=8000 HS_PROXY_IP=192.0.2.1
+if [ "$art" = linux ]; then
+  if installiere HS_PORT=80 2>"$arbeit/fehler"; then exit 1; fi
+  pruefe "Port 80 wird mit Hinweis abgelehnt" grep -q "zwischen 1024 und 65535" "$arbeit/fehler"
+  pruefe "Danach läuft die Anwendung unverändert" test "$(ueber_ip)" = 200
+fi
+installiere HS_PROXY_IP=192.0.2.1
 pruefe "Andere Rechner werden abgewiesen" test "$(ueber_ip)" = 403
 installiere HS_ZERTIFIKAT=eigen HS_TLS_CERT="$arbeit/zert.pem" HS_TLS_KEY="$arbeit/schluessel.pem"
 pruefe "Wieder mit eigenem Zertifikat" https_ok
@@ -194,8 +198,9 @@ pruefe "Wieder mit eigenem Zertifikat" https_ok
 schritt "Gescheiterte Aktualisierung stellt den vorherigen Stand wieder her"
 sha256sum "$konfig" > "$arbeit/summe"
 kaputt
-if installiere HS_PORT=8011 HS_ZERTIFIKAT=proxy HS_MAIL=extern HS_MAIL_HOST=x; then exit 1; fi
+if installiere HS_PORT=8011 HS_ZERTIFIKAT=proxy HS_MAIL=extern HS_MAIL_HOST=x 2>&1 | tee "$arbeit/ausgabe"; then exit 1; fi
 heil
+pruefe "Gescheitert erst beim Start" grep -q "startet nicht" "$arbeit/ausgabe"
 pruefe "Vorherige Angaben gelten wieder" sha256sum --check --quiet "$arbeit/summe"
 pruefe "Bisherige Fassung läuft wieder" https_ok
 pruefe "Daten erhalten" test "$(sql 'SELECT wert FROM pruefmarke')" = 42

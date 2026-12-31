@@ -45,7 +45,7 @@ Schlägt die Installation fehl, nimmt das Skript alle Änderungen zurück und sp
 | Hostname | Name im Browser, z. B. `register.example.de` |
 | HTTPS | `proxy`, wenn ein Reverse-Proxy davor steht (Standard). Ohne Proxy: `auto` für ein kostenloses Zertifikat oder `eigen` |
 | IP-Adresse des Reverse-Proxys | Nur er darf die Anwendung ansprechen |
-| Port | Port der Anwendung auf der IP des Servers, Standard 8000 |
+| Port | Port der Anwendung auf der IP des Servers, über 1024, Standard 8000 |
 | E-Mail-Versand | `extern` mit deinem Mailserver oder `eigen` |
 | Datensicherung | Täglich verschlüsselt, auf Wunsch mit Kopie auf einen SFTP-Server |
 | Zweiter Faktor | Pflicht für `keine`, `admin_auditor` oder `alle` |

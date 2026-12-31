@@ -31,7 +31,7 @@ Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
   HS_ZERTIFIKAT     proxy (vorhandener Reverse-Proxy) | auto (Let's Encrypt) | eigen | ohne (nur localhost)
   HS_PROXY_IP       Adresse des Reverse-Proxys, mehrere mit Komma, auch Netze wie 10.0.0.0/24
   HS_TLS_CERT, HS_TLS_KEY   Dateien bei HS_ZERTIFIKAT=eigen
-  HS_PORT           Port der Anwendung, Standard 8000
+  HS_PORT           Port der Anwendung über 1024, Standard 8000
   HS_MAIL           extern | eigen
   HS_MAIL_ABSENDER  z. B. register@example.de
   HS_MAIL_HOST, HS_MAIL_PORT, HS_MAIL_USER, HS_MAIL_PASSWORD
@@ -121,7 +121,8 @@ pruefe() {
     HS_MAIL_TLS) [[ "$wert" =~ ^(starttls|tls|ohne)$ ]] || { echo "Bitte starttls, tls oder ohne angeben."; return 1; } ;;
     HS_HOSTNAME) [[ "$wert" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] || { echo "Das ist kein gültiger Hostname."; return 1; } ;;
     HS_MAIL_HOST) [[ "$wert" =~ ^[A-Za-z0-9.:-]+$ ]] || { echo "Das ist kein gültiger Servername."; return 1; } ;;
-    HS_PORT|HS_MAIL_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= 1 && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen 1 und 65535 angeben."; return 1; } ;;
+    HS_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= KLEINSTER_PORT && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen $KLEINSTER_PORT und 65535 angeben, z. B. 8000."; return 1; } ;;
+    HS_MAIL_PORT) [[ "$wert" =~ ^[0-9]{1,5}$ ]] && ((10#$wert >= 1 && 10#$wert <= 65535)) || { echo "Bitte einen Port zwischen 1 und 65535 angeben."; return 1; } ;;
     HS_SICHERUNG) [[ "$wert" =~ ^(ja|nein)$ ]] || { echo "Bitte ja oder nein angeben."; return 1; } ;;
     HS_SFTP) [[ "$wert" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?$ ]] || { echo "Bitte in der Form benutzer@server:port/ordner angeben."; return 1; } ;;
     HS_FAKTOR_PFLICHT) [[ "$wert" =~ ^(keine|admin_auditor|alle)$ ]] || { echo "Bitte keine, admin_auditor oder alle angeben."; return 1; } ;;
@@ -225,7 +226,12 @@ angaben_erfassen() {
     frage HS_TLS_KEY "Privater Schlüssel (PEM, vollständiger Pfad)"
   fi
   if [ "$HS_ZERTIFIKAT" = ohne ]; then HS_HTTPS=0; else HS_HTTPS=1; fi
-  frage HS_PORT "Port der Anwendung" 8000
+  # Unter Linux läuft der Dienst ohne root-Rechte und darf Ports unter 1024 nicht öffnen.
+  KLEINSTER_PORT=1
+  [ "$HS_ART" = docker ] || KLEINSTER_PORT=1024
+  frage HS_PORT "Port der Anwendung (bitte über 1024)" 8000
+  local problem
+  problem=$(pruefe HS_PORT "$HS_PORT") || fehler "HS_PORT: $problem"
   if [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ && "$HS_PORT" =~ ^0*(80|443)$ ]]; then
     fehler "Die Ports 80 und 443 braucht hier der Webserver für HTTPS. Bitte einen anderen Port wählen, z. B. 8000."
   fi
@@ -668,7 +674,8 @@ linux_stand_merken() {
     [ ! -e "/$pfad" ] || echo "$pfad" >> "$VORHER/liste"
   done
   touch "$VORHER/liste"
-  grep -v '^var/' "$VORHER/liste" | tar -C / -cpf "$VORHER/dateien.tar" -T -
+  # Auf einem frischen System kann die Liste leer sein.
+  { grep -v '^var/' "$VORHER/liste" || true; } | tar -C / -cpf "$VORHER/dateien.tar" -T -
   for dienst in postfix opendkim caddy; do
     ! systemctl is-active -q "$dienst" || echo "$dienst" >> "$VORHER/dienste"
   done

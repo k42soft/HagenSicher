@@ -85,6 +85,7 @@ Probiere die Wiederherstellung einmal auf einem zweiten Server aus, bevor du sie
 
 | Anzeige | Ursache und Lösung |
 |---|---|
+| „Bitte einen Port zwischen 1024 und 65535“ | Der Dienst läuft ohne root-Rechte und darf kleinere Ports wie 80 nicht öffnen. Nimm z. B. 8000 und trage ihn im Proxy ein. |
 | „Zugriff nur über den Reverse-Proxy“ | Die Adresse des Proxys stimmt nicht. `sudo ./install.sh --neu-einrichten` |
 | Fehler 400 | Der Proxy gibt den Hostnamen nicht unverändert weiter. |
 | Fehler 403 beim Anmelden | Der Proxy setzt `X-Forwarded-Proto: https` nicht. |
