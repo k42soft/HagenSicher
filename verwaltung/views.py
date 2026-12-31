@@ -54,7 +54,6 @@ BEREICHE = {
         ["sicherung_aktiv", "sftp_host", "sftp_port", "sftp_benutzer", "sftp_ordner"],
     ),
     "gestaltung": Bereich("Gestaltung", "gestaltung", "Farben und Logo der Organisation", FARBEN),
-    "email": Bereich("DNS-Einträge für E-Mails", "email", "Zum Kopieren für deine Domain", []),
 }
 
 
@@ -107,7 +106,6 @@ def einstellungen(request):
             "text": b.text.format(**werte),
         }
         for name, b in BEREICHE.items()
-        if name != "email" or e.mail_dns
     ]
     return render(
         request, "verwaltung/einstellungen.html", {"kacheln": kacheln, "zustand": uebersicht()}
@@ -120,15 +118,13 @@ def einstellungen(request):
 def einstellungen_bereich(request, bereich):
     Einstellungen.laden()
     aktuell = Einstellungen.objects.select_for_update().get(id=1)
-    if bereich not in BEREICHE or (bereich == "email" and not aktuell.mail_dns):
+    if bereich not in BEREICHE:
         raise Http404
     titel, felder = BEREICHE[bereich].titel, BEREICHE[bereich].felder
-    formular = None
-    if felder:
-        alt = {f: getattr(aktuell, f) for f in felder}
-        klasse = forms.modelform_factory(Einstellungen, EinstellungenFormular, fields=felder)
-        formular = klasse(request.POST or None, instance=aktuell)
-    if request.method == "POST" and formular and formular.is_valid():
+    alt = {f: getattr(aktuell, f) for f in felder}
+    klasse = forms.modelform_factory(Einstellungen, EinstellungenFormular, fields=felder)
+    formular = klasse(request.POST or None, instance=aktuell)
+    if request.method == "POST" and formular.is_valid():
         geaendert = {
             f: [alt[f], formular.cleaned_data[f]] for f in alt if alt[f] != formular.cleaned_data[f]
         }
@@ -156,7 +152,6 @@ def einstellungen_bereich(request, bereich):
             "titel": titel,
             "formular": formular,
             "logo_kb": HOECHSTENS_KB,
-            "mail_dns": aktuell.mail_dns,
             "ssh_schluessel": oeffentlicher_schluessel(),
         },
     )

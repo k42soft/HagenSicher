@@ -23,8 +23,6 @@ Jeder Bereich hat eine eigene Kachel. Änderungen gelten sofort und stehen im Au
 
 Unter den Kacheln steht bei **Betrieb**, ob Löschlauf, Datensicherung, E-Mail-Versand und Zertifikat in Ordnung sind. Bei einer Störung bekommen alle Administratoren nachts eine E-Mail. Ist der E-Mail-Versand selbst gestört, siehst du das nur auf dieser Seite. Schau deshalb ab und zu nach.
 
-Verschickt HagenSicher E-Mails über den eigenen Mailserver, stehen dort auch die nötigen **DNS-Einträge** mit Knöpfen zum Kopieren.
-
 ## Farben und Logo
 
 Unter **Einstellungen → Gestaltung** passt du das Aussehen an. Es gilt sofort für alle, auch auf der Anmeldeseite.

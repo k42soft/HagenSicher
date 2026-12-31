@@ -341,17 +341,12 @@ hostname_pruefen() {
 
 # Zeigt und prüft die DNS-Einträge für den eigenen Mailserver und nennt Nachrichten, die nicht zugestellt wurden.
 mail_pruefen() {
-  if [ "$HS_MAIL" != eigen ]; then leise "$@" mail_hinweise; return; fi
-  local ergebnis
+  [ "$HS_MAIL" = eigen ] || return 0
   local ausfuehren=(bash) skript=installation/mail/pruefen.sh protokoll
   if [ "$HS_ART" = docker ]; then ausfuehren=(docker compose exec -T mail bash) skript=/usr/local/bin/pruefen.sh; fi
   meldung "Eigener Mailserver (jederzeit mit ./install.sh --mail-pruefen)"
-  ergebnis=$("${ausfuehren[@]}" "$skript" "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim </dev/null) \
+  "${ausfuehren[@]}" "$skript" "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim </dev/null \
     || warnung "Die Prüfung ließ sich nicht ausführen."
-  printf '%s\n' "$ergebnis"
-  # Ohne die wartenden Nachrichten, weil darin Adressen von Empfängern stehen.
-  "$@" mail_hinweise <<< "${ergebnis%%Wartende Nachrichten*}" >/dev/null 2>&1 \
-    || warnung "Die DNS-Einträge ließen sich nicht in die Verwaltung übernehmen."
   if [ "$HS_ART" = docker ]; then
     protokoll=$(docker compose logs --no-log-prefix --tail 2000 mail 2>/dev/null || true)
   else
@@ -506,7 +501,7 @@ docker_installieren() {
     fehler "Mindestens ein Dienst startet nicht."
   fi
 
-  mail_pruefen docker_manage
+  mail_pruefen
   verwaltung_einrichten docker_manage
   abgeschlossen
   docker rmi hagensicher-web:vorher >/dev/null 2>&1 || true
@@ -792,7 +787,7 @@ linux_installieren() {
   # Die vorige Fassung bleibt für den Notfall liegen, ältere werden entfernt.
   find "$ZIEL/versionen" -mindepth 1 -maxdepth 1 -type d ! -path "$neu" ! -path "${bisher:-$neu}" -exec rm -rf {} +
 
-  mail_pruefen hagensicher
+  mail_pruefen
   verwaltung_einrichten hagensicher
   abgeschlossen
   rm -f /var/backups/hagensicher/vor-aktualisierung.dump
@@ -911,7 +906,7 @@ fi
 if [ "$AKTION" = mail ]; then
   [ "${GESPEICHERT[HS_MAIL]-}" = eigen ] || fehler "Hier ist kein eigener Mailserver eingerichtet."
   HS_ART=$VORHANDEN HS_MAIL=eigen HS_HOSTNAME=${GESPEICHERT[HS_HOSTNAME]} HS_MAIL_ABSENDER=${GESPEICHERT[HS_MAIL_ABSENDER]}
-  if [ "$HS_ART" = docker ]; then mail_pruefen docker_manage; else mail_pruefen hagensicher; fi
+  mail_pruefen
   exit 0
 fi
 

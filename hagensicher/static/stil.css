@@ -183,13 +183,6 @@ dd { margin: 0; overflow-wrap: anywhere; }
 
 main > .filter { max-width: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; align-items: end; }
 
-/* DNS-Einträge zum Kopieren */
-.kopiere { max-width: 44rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--linie-zart); }
-.kopiere > div { display: flex; gap: 0.5rem; align-items: start; margin-bottom: 0.75rem; }
-.kopiere input, .kopiere textarea { flex: 1; font-family: ui-monospace, monospace; font-size: 0.9375rem; }
-.kopiere button { margin: 0; min-width: 7rem; padding-inline: 0.5rem; }
-summary { padding: 0.5rem 0; cursor: pointer; }
-
 @media (max-width: 40rem) {
   main { padding-top: 1.5rem; }
   .karte, main > form { padding: 1.125rem; }
