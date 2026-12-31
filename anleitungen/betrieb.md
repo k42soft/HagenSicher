@@ -91,5 +91,7 @@ Probiere die Wiederherstellung einmal auf einem zweiten Server aus, bevor du sie
 | Fehler 403 beim Anmelden | Der Proxy setzt `X-Forwarded-Proto: https` nicht. |
 | Die Anwendung startet nicht oder nutzt die falsche Adresse | `sudo ./install.sh --neu-einrichten` und bei HTTPS `proxy` wählen. Dann lauscht sie auf der IP des Servers statt auf 127.0.0.1. |
 | Fehler 502 am Proxy | Die Anwendung läuft nicht oder Port und IP stimmen nicht. Protokolle ansehen. |
-| E-Mails kommen nicht an | Testnachricht senden. Beim eigenen Mailserver die DNS-Einträge und den ausgehenden Port 25 prüfen. |
+| E-Mails kommen nicht an | `sudo ./install.sh --mail-pruefen` zeigt beim eigenen Mailserver die nötigen DNS-Einträge, welche Voraussetzungen fehlen (Port 25, Reverse-DNS, SPF, DKIM, DMARC) und warum Nachrichten warten oder abgelehnt wurden. |
+| „sender is unauthenticated“ | SPF- und DKIM-Eintrag fehlen im DNS der Absenderdomain. `sudo ./install.sh --mail-pruefen` zeigt beide. |
+| „refused to talk to me“, z. B. von T-Online | Der Empfänger lehnt die IP des Servers ab. Nötig sind meist eine feste IP und ein Reverse-DNS-Eintrag auf den Hostnamen. T-Online erwartet laut Erfahrungsberichten außerdem eine Webseite mit Kontaktangaben unter dem Hostnamen und schaltet auf Anfrage an tosa@rx.t-online.de frei. |
 | `connection refused` in den Protokollen von Postfix | Liefert `dig +short MX DOMAIN` nichts, fehlt der Domain des Empfängers der MX-Eintrag. Trage den Mailserver des Anbieters fest ein: `sudo env HS_MAIL_ZIELE=example.de=mail.hoster.example ./install.sh`. Wartende Nachrichten gehen danach von selbst hinaus. Mit `HS_MAIL_ZIELE=` entfernst du die Liste wieder. |

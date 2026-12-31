@@ -24,6 +24,7 @@ Aufruf:
   ./install.sh --neu-einrichten     alle Angaben erneut abfragen, Daten bleiben erhalten
   ./install.sh --deinstallieren     Anwendung entfernen, Daten bleiben erhalten
   ./install.sh --deinstallieren --mit-daten   auch alle Daten endgültig löschen
+  ./install.sh --mail-pruefen       DNS-Einträge für den eigenen Mailserver zeigen, prüfen und Fehler beim Versand nennen
   --ja                              Rückfragen mit Ja beantworten
 
 Ohne Rückfragen installieren: Angaben als Umgebungsvariablen setzen.
@@ -268,14 +269,15 @@ angaben_erfassen() {
     HS_MAIL_PORT=25 HS_MAIL_USER='' HS_MAIL_PASSWORD='' HS_MAIL_TLS=ohne
     if [ "$HS_ART" = docker ]; then HS_MAIL_HOST=mail; else HS_MAIL_HOST=127.0.0.1; fi
     local ziele=''
-    # Eine von Hand angelegte Liste wird zum Vorschlag.
+    # Eine von Hand angelegte Liste gilt weiter.
     if [ "$HS_ART" = linux ] && [ -r "$MAIL_ZIELE" ]; then
       ziele=$(sed -nE 's/^([A-Za-z0-9.-]+)[[:space:]]+smtp:\[?([A-Za-z0-9.-]+)\]?(:[0-9]+)?[[:space:]]*$/\1=\2\3/p' "$MAIL_ZIELE" | paste -sd, -)
+      [ -z "$ziele" ] || [ -n "${GESPEICHERT[HS_MAIL_ZIELE]+x}" ] || GESPEICHERT[HS_MAIL_ZIELE]=$ziele
     fi
     if interaktiv && { [ "$NEU" = 1 ] || [ -z "${GESPEICHERT[HS_MAIL_ZIELE]+x}" ]; } && [ -z "${VORGABE[HS_MAIL_ZIELE]+x}" ]; then
       echo "Hat die Domain eines Empfängers keinen MX-Eintrag, kommen E-Mails dort nur mit einem fest angegebenen Mailserver an."
     fi
-    frage HS_MAIL_ZIELE "Feste Mailserver, z. B. example.de=mail.hoster.example (leer = keine)" "$ziele"
+    frage HS_MAIL_ZIELE "Feste Mailserver, z. B. example.de=mail.hoster.example (leer = keine)" ''
   fi
 
   HS_SECRET_KEY=${GESPEICHERT[HS_SECRET_KEY]:-$(zufall)}
@@ -337,9 +339,14 @@ hostname_pruefen() {
   fi
 }
 
-# mailhinweise SCHLUESSEL: zeigt die DNS-Einträge für den eigenen Mailserver
+# Zeigt die DNS-Einträge für den eigenen Mailserver
 mailhinweise() {
-  local domain=${HS_MAIL_ABSENDER##*@} adresse rueckwaerts
+  local domain=${HS_MAIL_ABSENDER##*@} schluessel
+  if [ "$HS_ART" = docker ]; then
+    schluessel=$(docker compose exec -T mail cat "/etc/dkim/$domain.txt" | dkim_wert)
+  else
+    schluessel=$(dkim_wert < "/etc/dkim/$domain.txt")
+  fi
   meldung "DNS-Einträge für den eigenen Mailserver"
   cat <<DNS
 Ohne diese Einträge landen E-Mails im Spam oder werden abgewiesen. Bitte beim DNS-Anbieter
@@ -350,26 +357,30 @@ von $domain als TXT-Einträge anlegen:
         (Gibt es dort schon einen SPF-Eintrag, darin nur a:$HS_HOSTNAME ergänzen.)
 
   Name: hagensicher._domainkey.$domain
-  Wert: $1
+  Wert: $schluessel
 
   Name: _dmarc.$domain
   Wert: v=DMARC1; p=none
         (Einen vorhandenen DMARC-Eintrag unverändert lassen.)
 
 DNS
-  if ! timeout 8 bash -c 'exec 3<>/dev/tcp/gmail-smtp-in.l.google.com/25' 2>/dev/null; then
-    warnung "Der ausgehende Port 25 scheint gesperrt zu sein. Bitte beim Anbieter freischalten lassen oder einen externen Mailserver verwenden."
-  fi
-  adresse=$(getent ahostsv4 "$HS_HOSTNAME" | awk 'NR==1{print $1}' || true)
-  if [ -n "$adresse" ]; then
-    rueckwaerts=$(getent hosts "$adresse" | awk 'NR==1{print $2}' || true)
-    if [ "$rueckwaerts" != "$HS_HOSTNAME" ]; then
-      warnung "Der Reverse-DNS-Eintrag von $adresse zeigt nicht auf $HS_HOSTNAME. Viele Empfänger lehnen E-Mails dann ab."
-    fi
-  fi
+  mail_pruefen
 }
-
-# Macht aus der Ausgabe von opendkim-genkey den reinen Wert des TXT-Eintrags.
+# Prüft Port 25, Reverse-DNS und die DNS-Einträge und zeigt Nachrichten, die nicht zugestellt wurden.
+mail_pruefen() {
+  local ausfuehren=(bash) skript=installation/mail/pruefen.sh protokoll
+  if [ "$HS_ART" = docker ]; then ausfuehren=(docker compose exec -T mail bash) skript=/usr/local/bin/pruefen.sh; fi
+  meldung "Zustellung prüfen (jederzeit mit ./install.sh --mail-pruefen)"
+  "${ausfuehren[@]}" "$skript" "$HS_HOSTNAME" "${HS_MAIL_ABSENDER##*@}" /etc/dkim </dev/null \
+    || warnung "Die Prüfung ließ sich nicht ausführen."
+  if [ "$HS_ART" = docker ]; then
+    protokoll=$(docker compose logs --no-log-prefix --tail 2000 mail 2>/dev/null || true)
+  else
+    protokoll=$(journalctl -t postfix/smtp -n 2000 --no-pager -o cat 2>/dev/null || true)
+  fi
+  protokoll=$(grep 'status=bounced' <<< "$protokoll" | sed -E 's/.*(to=<[^>]*>).*status=bounced/  \1/' | tail -n 5 || true)
+  [ -z "$protokoll" ] || printf 'Zuletzt endgültig abgelehnt:\n%s\n' "$protokoll"
+}
 dkim_wert() { grep -o '"[^"]*"' | tr -d '"\n'; }
 
 testmail() {
@@ -519,7 +530,7 @@ docker_installieren() {
   fi
 
   if [ "$HS_MAIL" = eigen ]; then
-    mailhinweise "$(docker compose exec -T mail cat "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt" | dkim_wert)"
+    mailhinweise
   fi
   verwaltung_einrichten docker_manage
   abgeschlossen
@@ -587,7 +598,7 @@ mailserver_pruefen() {
 linux_pakete() {
   local pakete=(python3 python3-venv postgresql postgresql-client gnupg openssh-client ca-certificates)
   [[ "$HS_ZERTIFIKAT" =~ ^(auto|eigen)$ ]] && pakete+=(caddy)
-  [ "$HS_MAIL" = eigen ] && pakete+=(postfix opendkim opendkim-tools)
+  [ "$HS_MAIL" = eigen ] && pakete+=(postfix opendkim opendkim-tools bind9-dnsutils)
   local fehlend=() paket
   for paket in "${pakete[@]}"; do
     paket_da "$paket" || fehlend+=("$paket")
@@ -806,7 +817,7 @@ linux_installieren() {
   # Die vorige Fassung bleibt für den Notfall liegen, ältere werden entfernt.
   find "$ZIEL/versionen" -mindepth 1 -maxdepth 1 -type d ! -path "$neu" ! -path "${bisher:-$neu}" -exec rm -rf {} +
 
-  if [ "$HS_MAIL" = eigen ]; then mailhinweise "$(dkim_wert < "/etc/dkim/${HS_MAIL_ABSENDER##*@}.txt")"; fi
+  if [ "$HS_MAIL" = eigen ]; then mailhinweise; fi
   verwaltung_einrichten hagensicher
   abgeschlossen
   rm -f /var/backups/hagensicher/vor-aktualisierung.dump
@@ -883,6 +894,7 @@ for argument in "$@"; do
     --hilfe|-h|--help) hilfe; exit 0 ;;
     --neu-einrichten) NEU=1 ;;
     --deinstallieren) AKTION=deinstallieren ;;
+    --mail-pruefen) AKTION=mail ;;
     --mit-daten) MIT_DATEN=1 ;;
     --ja) JA=1 ;;
     *) hilfe >&2; fehler "Unbekannte Angabe: $argument" ;;
@@ -918,6 +930,13 @@ if [ "$AKTION" = deinstallieren ]; then
   bestaetigen "$text" || fehler "Abgebrochen, es wurde nichts verändert."
   "${VORHANDEN}_deinstallieren"
   meldung "HagenSicher wurde entfernt."
+  exit 0
+fi
+
+if [ "$AKTION" = mail ]; then
+  [ "${GESPEICHERT[HS_MAIL]-}" = eigen ] || fehler "Hier ist kein eigener Mailserver eingerichtet."
+  HS_ART=$VORHANDEN HS_HOSTNAME=${GESPEICHERT[HS_HOSTNAME]} HS_MAIL_ABSENDER=${GESPEICHERT[HS_MAIL_ABSENDER]}
+  mailhinweise
   exit 0
 fi
 

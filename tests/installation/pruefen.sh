@@ -169,10 +169,10 @@ im_mail postcat -qh "$nummer" > "$arbeit/kopf"
 pruefe "Nachricht ist signiert" grep -q '^DKIM-Signature:.*d=example.com' "$arbeit/kopf"
 im_mail postsuper -d ALL
 im_mail postconf -X defer_transports
-installiere HS_MAIL_ZIELE=Ohne-MX.example=127.0.0.1:2525
+installiere HS_MAIL_ZIELE=Ohne-MX.example=127.0.0.1:2526
 cat > "$arbeit/empfang.py" <<'PY'
 import socket
-leitung, _ = socket.create_server(("127.0.0.1", 2525)).accept()
+leitung, _ = socket.create_server(("127.0.0.1", 2526)).accept()
 datei = leitung.makefile("rwb", 0)
 datei.write(b"220 test\r\n")
 kopf = False
@@ -196,7 +196,10 @@ if [ "$art" = linux ]; then
   pruefe "Domain ohne MX-Eintrag erreicht den festen Mailserver" grep -q '^To: chef@ohne-mx.example' "$arbeit/post"
   installiere HS_PORT=8000
 fi
-pruefe "Fester Mailserver bleibt gespeichert" grep -qx 'ohne-mx.example smtp:\[127.0.0.1\]:2525' <(im_mail cat /etc/postfix/hagensicher-ziele)
+pruefe "Fester Mailserver bleibt gespeichert" grep -qx 'ohne-mx.example smtp:\[127.0.0.1\]:2526' <(im_mail cat /etc/postfix/hagensicher-ziele)
+./install.sh --mail-pruefen > "$arbeit/ausgabe"
+pruefe "Fehlender DKIM-Eintrag wird erkannt" grep -q 'FEHLT.*DKIM' "$arbeit/ausgabe"
+pruefe "Wartende Nachrichten werden angezeigt" grep -q 'Wartende Nachrichten' "$arbeit/ausgabe"
 installiere HS_MAIL_ZIELE=
 pruefe "Fester Mailserver lässt sich entfernen" test -z "$(im_mail postconf -h transport_maps)"
 if [ "$art" = linux ]; then
