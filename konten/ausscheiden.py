@@ -14,7 +14,7 @@ def eigene_eintraege(benutzer):
 
 @transaction.atomic
 def ausgeschiedene_loeschen():
-    """Das Audit behält Orgakennziffer und Kontonummer, Name und E-Mail verschwinden."""
+    """Das Audit behält Orgakennziffer und Kontonummer und zeigt den Namen nicht mehr an."""
     faellig = Benutzer.objects.select_for_update().filter(
         ~Exists(Person.objects.filter(erfasst_von=OuterRef("pk"))),
         ausgeschieden=True,

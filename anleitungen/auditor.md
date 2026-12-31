@@ -17,7 +17,7 @@ Die Seite **Audit** zeigt die neuesten Vorgänge zuerst. Mit den Filtern grenzt 
 | Anmeldung | erfolgreiche und fehlgeschlagene Versuche sowie Sperren |
 | Verwaltung | Änderungen an Konten und Einstellungen |
 
-Bei gelöschten Konten steht statt des Namens **Gelöschtes Konto** mit der Orgakennziffer.
+Bei gelöschten Konten steht statt des Namens **Gelöschtes Konto** mit der Orgakennziffer. Wurden Name oder E-Mail des Kontos früher geändert, steht das bis zum Ablauf der Audit-Frist noch im damaligen Vorgang.
 
 Die Namen gefundener Personen stehen nicht im Audit, nur ihre Nummern.
 
