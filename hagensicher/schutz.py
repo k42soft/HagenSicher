@@ -33,5 +33,5 @@ class InhaltsRichtlinie:
 
     def __call__(self, request):
         antwort = self.get_response(request)
-        antwort.headers["Content-Security-Policy"] = self.WERT
+        antwort.headers.setdefault("Content-Security-Policy", self.WERT)
         return antwort

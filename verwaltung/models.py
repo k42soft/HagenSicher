@@ -6,6 +6,9 @@ def grenzen(kleinster, groesster):
     return [MinValueValidator(kleinster), MaxValueValidator(groesster)]
 
 
+FARBWERT = RegexValidator(r"^#[0-9A-Fa-f]{6}\Z", "Bitte einen Farbwert im Format #RRGGBB.")
+
+
 class Einstellungen(models.Model):
     """Genau eine Zeile (id 1). Immer über Einstellungen.laden() lesen."""
 
@@ -71,6 +74,17 @@ class Einstellungen(models.Model):
             )
         ],
     )
+    farbe_primaer = models.CharField(
+        "Primärfarbe", max_length=7, default="#002D72", validators=[FARBWERT]
+    )
+    farbe_sekundaer = models.CharField(
+        "Sekundärfarbe", max_length=7, default="#0072CE", validators=[FARBWERT]
+    )
+    farbe_akzent = models.CharField(
+        "Tertiär-/Akzentfarbe", max_length=7, default="#FFCD00", validators=[FARBWERT]
+    )
+    # Name des Logos in der Tabelle Logo, leer ohne Logo. Gesetzt über logo_aendern.
+    logo = models.CharField("Logo", max_length=20, default="", blank=True, editable=False)
     # Öffentliche DNS-Einträge für den eigenen Mailserver, gesetzt mit mail_hinweise.
     mail_dns = models.JSONField(default=dict, blank=True, editable=False)
 
@@ -85,6 +99,22 @@ class Einstellungen(models.Model):
     @classmethod
     def laden(cls):
         return cls.objects.get_or_create(id=1)[0]
+
+    def farben(self):
+        return self.farbe_primaer, self.farbe_sekundaer, self.farbe_akzent
+
+
+class Logo(models.Model):
+    """Logo der Organisation. In der Datenbank überlebt es Aktualisierungen und wird gesichert.
+
+    Eigene Tabelle, damit nicht jede Seite das Bild mitlädt.
+    """
+
+    name = models.CharField(max_length=20, primary_key=True)
+    inhalt = models.BinaryField()
+
+    def __str__(self):
+        return self.name
 
 
 class GeloeschteNummer(models.Model):

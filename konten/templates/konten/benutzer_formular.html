@@ -4,7 +4,7 @@
 <h1>{% if konto %}{{ konto }}{% else %}Benutzer anlegen{% endif %}</h1>
 <form method="post">{% include "formularfelder.html" %}
 <button>{% if konto %}Speichern{% else %}Anlegen und einladen{% endif %}</button> <a href="{% url 'benutzer_liste' %}">Abbrechen</a></form>
-{% if konto %}<h2>Weitere Aktionen</h2>
+{% if konto %}<section class="karte schmal"><h2>Weitere Aktionen</h2>
 <div class="aktionen">
 {% if konto.is_active %}<form method="post" action="{% url 'benutzer_aktion' konto.pk 'link' %}">{% csrf_token %}<button class="zweitrangig">{% if konto.has_usable_password %}Link für neues Passwort senden{% else %}Einladung erneut senden{% endif %}</button></form>{% endif %}
 {% if not selbst %}
@@ -12,5 +12,5 @@
 <form method="post" action="{% url 'benutzer_aktion' konto.pk 'sperren' %}">{% csrf_token %}<button class="zweitrangig">{% if konto.is_active %}Konto sperren{% else %}Konto entsperren{% endif %}</button></form>
 {% if not konto.ausgeschieden %}<a href="{% url 'benutzer_ausscheiden' konto.pk %}">Benutzer ist ausgeschieden</a>{% endif %}
 {% endif %}</div>
-{% if konto.ausgeschieden %}<p>Ausgeschieden. Das Konto wird gelöscht, sobald kein Eintrag im Register mehr von ihm stammt.</p>{% endif %}{% endif %}
+{% if konto.ausgeschieden %}<p>Ausgeschieden. Das Konto wird gelöscht, sobald kein Eintrag im Register mehr von ihm stammt.</p>{% endif %}</section>{% endif %}
 {% endblock %}

@@ -109,6 +109,7 @@ Nach der Anmeldung landet jeder auf der Seite seiner Rolle: Benutzer bei der Abf
 | 4.1 | Einstellungen in der Datenbank mit Standardwerten und Seite für Administratoren | 1b.4 | Änderung gilt sofort und steht im Audit |
 | 4.2 | Täglicher Löschlauf für Register und Audit in beiden Installationsarten | 4.1 | Einträge kurz vor und nach Ablauf der Frist |
 | 4.3 | Warnung mit Anzahl betroffener Einträge vor dem Verkürzen einer Frist | 4.1, 4.2 | Anzahl stimmt mit dem Löschlauf überein |
+| 4.4 | Gestaltung mit Kacheln, einstellbaren Farben und Logo | 4.1 | Lesbarkeit bei beliebigen Farben, Ablehnen von SVG mit Skripten |
 
 Bis Phase 4 gelten die Standardwerte aus der Roadmap fest im Programm.
 

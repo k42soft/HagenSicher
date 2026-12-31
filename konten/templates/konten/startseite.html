@@ -1,0 +1,6 @@
+{% extends "basis.html" %}
+{% block titel %}Startseite{% endblock %}
+{% block inhalt %}
+<h1>Willkommen, {{ user.vorname }}</h1>
+{% include "kacheln.html" %}
+{% endblock %}

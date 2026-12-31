@@ -1,13 +1,12 @@
 {% extends "basis.html" %}
 {% block titel %}Benutzer{% endblock %}
 {% block inhalt %}
-<h1>Benutzer</h1>
-<p><a class="knopf" href="{% url 'benutzer_neu' %}">Benutzer anlegen</a></p>
-<table class="stapel">
+<div class="kopf"><h1>Benutzer</h1><a class="knopf" href="{% url 'benutzer_neu' %}">Benutzer anlegen</a></div>
+<div class="karte"><table class="stapel">
 <thead><tr><th>Name</th><th>Orgakennziffer</th><th>Rolle</th><th>Stand</th></tr></thead>
 <tbody>{% for b in liste %}<tr>
 <td data-l="Name"><a href="{% url 'benutzer_bearbeiten' b.pk %}">{{ b.nachname }}, {{ b.vorname }}</a><br><span class="leise">{{ b.email }}</span></td>
 <td data-l="Orgakennziffer">{{ b.orgakennziffer }}</td><td data-l="Rolle">{{ b.get_rolle_display }}</td>
-<td data-l="Stand">{% if b.ausgeschieden %}ausgeschieden{% elif not b.is_active %}gesperrt{% elif not b.has_usable_password %}eingeladen{% else %}aktiv{% endif %}</td>
-</tr>{% endfor %}</tbody></table>
+<td data-l="Stand">{% if b.ausgeschieden %}<span class="kennzeichen">ausgeschieden</span>{% elif not b.is_active %}<span class="kennzeichen gestoert">gesperrt</span>{% elif not b.has_usable_password %}<span class="kennzeichen neu">eingeladen</span>{% else %}<span class="kennzeichen gut">aktiv</span>{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
 {% endblock %}

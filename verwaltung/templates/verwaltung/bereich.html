@@ -1,0 +1,34 @@
+{% extends "basis.html" %}
+{% load static %}
+{% block titel %}{{ titel }}{% endblock %}
+{% block inhalt %}
+<p class="zurueck"><a href="{% url 'einstellungen' %}">← Einstellungen</a></p>
+<h1>{{ titel }}</h1>
+{% if formular %}<form method="post">{% csrf_token %}
+{% if formular.errors %}<p class="meldung error" role="alert">Bitte prüfe die markierten Felder. Es wurde nichts gespeichert.</p>{% endif %}
+{% if bereich == "gestaltung" %}<h2>Farben</h2>
+<p class="hinweis">Schriften passt die Anwendung an, damit alles lesbar bleibt, auch im dunklen Modus.</p>{% endif %}
+<div class="felder">{% for feld in formular %}{% include "feld.html" %}{% endfor %}</div>
+{% if bereich == "datensicherung" and ssh_schluessel %}<p>Hinterlege diesen Schlüssel auf dem SFTP-Server in der Datei <code>authorized_keys</code> des Benutzers:</p><p><code>{{ ssh_schluessel }}</code></p>{% endif %}
+<button>Speichern</button>
+<p class="hinweis">Änderungen gelten sofort und stehen im Audit.</p></form>{% endif %}
+{% if bereich == "gestaltung" %}<form method="post" action="{% url 'logo_aendern' %}" enctype="multipart/form-data">{% csrf_token %}
+<h2>Logo</h2>
+<p class="hinweis">Erscheint in der Kopfzeile und auf der Anmeldeseite, immer auf weißem Grund.</p>
+<div class="feld"><label for="id_logo">{% if g.logo %}Neues Logo{% else %}Datei{% endif %}</label>
+<p class="hinweis" id="logo_hinweis">SVG oder PNG, höchstens {{ logo_kb }} KB.</p>
+<input type="file" name="logo" id="id_logo" accept=".svg,.png,image/svg+xml,image/png" aria-describedby="logo_hinweis"></div>
+<div class="aktionen"><button>Logo speichern</button>{% if g.logo %}<button class="zweitrangig" name="entfernen" value="1">Logo entfernen</button>{% endif %}</div></form>
+<script src="{% static 'farbwahl.js' %}" defer></script>{% endif %}
+{% if bereich == "email" %}<section class="karte">
+<p>Lege diese Einträge beim DNS-Anbieter deiner Domain als Typ <strong>TXT</strong> an. Ohne sie weisen viele Anbieter die E-Mails ab. Am wichtigsten ist der erste.</p>
+{% for name, wert in mail_dns.eintraege %}<div class="kopiere">
+<label for="dns-name-{{ forloop.counter }}">{{ forloop.counter }}. Name</label>
+<div><input id="dns-name-{{ forloop.counter }}" value="{{ name }}" readonly><button type="button" class="zweitrangig" data-kopiere="dns-name-{{ forloop.counter }}">Kopieren</button></div>
+<label for="dns-wert-{{ forloop.counter }}">{{ forloop.counter }}. Inhalt</label>
+<div><textarea id="dns-wert-{{ forloop.counter }}" rows="{% if wert|length > 100 %}5{% else %}1{% endif %}" readonly>{{ wert }}</textarea><button type="button" class="zweitrangig" data-kopiere="dns-wert-{{ forloop.counter }}">Kopieren</button></div>
+</div>
+{% endfor %}<details><summary>Ergebnis der letzten Prüfung</summary><ul>{% for zeile in mail_dns.pruefung %}<li>{{ zeile }}</li>{% endfor %}</ul>
+<p>Neu prüfen auf dem Server: <code>./install.sh --mail-pruefen</code></p></details></section>
+<script src="{% static 'kopieren.js' %}" defer></script>{% endif %}
+{% endblock %}

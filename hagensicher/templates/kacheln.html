@@ -1,0 +1,4 @@
+<ul class="kacheln">{% for k in kacheln %}
+<li><a class="kachel" href="{{ k.adresse }}">{% include "symbol.html" with name=k.symbol %}
+<strong>{{ k.titel }}</strong><span class="leise">{{ k.text }}</span>{% if k.gestoert %}<span class="kennzeichen gestoert">Störung</span>{% endif %}</a></li>{% endfor %}
+</ul>

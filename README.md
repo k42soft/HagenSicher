@@ -70,7 +70,7 @@ Zwischen Proxy und Server ist die Verbindung nicht verschlüsselt. Beide sollten
 
 ### Aktualisieren, ändern, entfernen
 
-Bei der direkten Installation auf Linux aktualisiert ein Administrator in der Anwendung: **Einstellungen → Anwendung aktualisieren**. Auf dem Server geht es in beiden Fällen so:
+Bei der direkten Installation auf Linux aktualisiert ein Administrator in der Anwendung: **Einstellungen → Aktualisierung**. Auf dem Server geht es in beiden Fällen so:
 
 ```sh
 cd /opt/hagensicher-quelle && sudo git pull && sudo ./install.sh
