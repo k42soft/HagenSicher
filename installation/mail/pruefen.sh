@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prüft, ob andere Mailserver E-Mails von hier annehmen, und zeigt wartende Nachrichten.
 #   pruefen.sh HOSTNAME DOMAIN SCHLUESSELORDNER
-set -uo pipefail
+set -u
 hostname=$1 domain=$2 ordner=$3
 maengel=0
 
